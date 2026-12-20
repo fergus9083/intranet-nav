@@ -2,12 +2,82 @@
 // Guard against upstream fixture drift and accidental reintroduction of
 // duplicate ids / invalid log-axis costs / dangling conclusion references.
 // Read-only; not part of dist. Run with `npm test`.
-import { readFileSync } from 'node:fs';
+//
+// The generated snapshot.json is derived from private engine data and is
+// gitignored (see MANIFEST scope "NO data snapshots"), so it is absent in CI
+// checkouts. Following the repo convention (cf. src/ai-radar/lib/radar-data.test.mjs),
+// when the real artifact is missing we self-provision a synthetic fixture in a
+// temp dir and run the SAME invariants against it. No real data is committed.
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const SNAP = new URL('../public/data/kill-line/snapshot.json', import.meta.url);
-const snap = JSON.parse(readFileSync(SNAP, 'utf8'));
+
+// Synthetic, clearly-labelled fixture: exercises the invariant logic only.
+// It never represents real model data and is never written to the repository.
+function syntheticSnapshot() {
+  const modelFields = [
+    'sid', 'name', 'provider', 'license', 'reasoning', 'cost', 'intel',
+    'state', 'frontier', 'kill', 'gap', 'value', 'extraPct', 'rankI', 'rankC',
+  ];
+  const ix = Object.fromEntries(modelFields.map((f, i) => [f, i]));
+  const count = 600;
+  const models = Array.from({ length: count }, (_, i) => {
+    const row = new Array(modelFields.length).fill(null);
+    row[ix.sid] = `k${i}`;
+    row[ix.name] = `Synthetic model ${i}`;
+    row[ix.provider] = 'synthetic';
+    row[ix.cost] = 0.1 + i * 0.01;
+    row[ix.intel] = 50 + (i % 50) + i / count;
+    row[ix.rankI] = i;
+    row[ix.rankC] = i;
+    return row;
+  });
+  const excluded = [{ sid: 'x0' }, { sid: 'x1' }];
+  return {
+    contract_version: '1.0',
+    modelFields,
+    models,
+    excluded,
+    meta: { valid_models: count, excluded_models: excluded.length, frontier_size: 2 },
+    frontier: {
+      size_models: 2,
+      size_levels: 2,
+      levels: [
+        { level: 1, kill_count: 1, cost: 0.1, intel: 51 },
+        { level: 2, kill_count: 2, cost: 0.2, intel: 52 },
+      ],
+      polyline: [
+        { cost: 0.1, intel: 51 },
+        { cost: 0.2, intel: 52 },
+      ],
+    },
+    stateLabels: {},
+    conclusions: {
+      new_on_frontier: [{ sid: 'k0' }],
+      fell_off_frontier: [],
+      newly_dominated: [],
+      insights: [],
+    },
+    thresholds: {
+      rect: { x_left: 0, x_right: 1, y_bottom: 0, y_top: 1 },
+      models_in_quadrant: 2,
+    },
+  };
+}
+
+function loadSnapshot() {
+  if (existsSync(SNAP)) return JSON.parse(readFileSync(SNAP, 'utf8'));
+  const dir = mkdtempSync(join(tmpdir(), 'kill-line-snapshot-'));
+  const path = join(dir, 'snapshot.json');
+  writeFileSync(path, JSON.stringify(syntheticSnapshot()));
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+const snap = loadSnapshot();
 const ix = Object.fromEntries(snap.modelFields.map((f, i) => [f, i]));
 const sids = new Set(snap.models.map((r) => r[ix.sid]));
 
