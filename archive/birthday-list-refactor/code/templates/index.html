@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}生日提醒 · 列表{% endblock %}
+{% block content %}
+
+<section class="page-head">
+  <div class="page-head-main">
+    <p class="eyebrow">INDEX / 倒计时</p>
+    <h1 class="page-title">下一个重要的日子</h1>
+    <p class="page-lead">按倒计时查看亲友生日。今天的日期以 Asia/Shanghai 为准。</p>
+  </div>
+  <div class="page-head-side">
+    <a class="btn btn-primary btn-add" href="{{ url_for('main.person_new') }}"><span class="btn-plus" aria-hidden="true">＋</span> 新增生日</a>
+  </div>
+</section>
+
+<section class="toolbar" aria-label="搜索与筛选">
+  <form class="toolbar-form" method="get" action="{{ url_for('main.index') }}">
+    <div class="toolbar-row">
+      <div class="field field-search">
+        <label class="field-label" for="q">搜索</label>
+        <input class="input" id="q" name="q" type="search" value="{{ q }}" placeholder="按姓名搜索…" autocomplete="off">
+      </div>
+      <div class="field field-sort">
+        <label class="field-label" for="sort">排序</label>
+        <select class="input" id="sort" name="sort">
+          <option value="days"{% if sort=='days' %} selected{% endif %}>倒计时升序</option>
+          <option value="name"{% if sort=='name' %} selected{% endif %}>姓名</option>
+          <option value="age"{% if sort=='age' %} selected{% endif %}>周岁（大→小）</option>
+          <option value="created"{% if sort=='created' %} selected{% endif %}>创建时间</option>
+        </select>
+      </div>
+      <div class="field field-filter">
+        <label class="field-label" for="group">分组</label>
+        <select class="input" id="group" name="group">
+          <option value=""{% if not group_filter %} selected{% endif %}>全部分组</option>
+          {% for g in groups %}
+          <option value="{{ g.name }}"{% if group_filter==g.name %} selected{% endif %}>{{ g.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field field-check">
+        <label class="check-label">
+          <input type="checkbox" name="pinned" value="1"{% if pinned_only %} checked{% endif %}>
+          <span>只看置顶</span>
+        </label>
+      </div>
+      <div class="field field-actions">
+        <button class="btn btn-ghost" type="submit">应用</button>
+        {% if q or group_filter or pinned_only or sort != 'days' %}
+        <a class="btn btn-ghost" href="{{ url_for('main.index') }}">清空</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+</section>
+
+<section class="section" aria-labelledby="today-title">
+  <div class="section-head">
+    <h2 class="section-title" id="today-title">今天</h2>
+    <p class="section-meta">{{ today_cn }}</p>
+  </div>
+
+  {% if today_views %}
+    <div class="spotlight">
+      <p class="spotlight-eyebrow">今天生日</p>
+      <div class="spotlight-list">
+        {% for v in today_views %}
+        <article class="spotlight-item">
+          <div class="spotlight-main">
+            <div class="spotlight-count" aria-label="今天">
+              <span class="count-num">今天</span>
+            </div>
+            <div class="spotlight-body">
+              <h3 class="spotlight-name"><a class="name-link" href="{{ url_for('main.person_edit', person_id=v.id) }}">{{ v.name }}</a> <span class="cake" aria-hidden="true">🎂</span></h3>
+              <p class="spotlight-meta">
+                <span class="meta-item">{{ v.solar_cn }}</span>
+                {% if v.lunar_original %}<span class="meta-sep">·</span><span class="meta-item meta-lunar">农历{{ v.lunar_original }}{% if v.is_clamped_this_year %}<span class="meta-warn">（今年无三十，按廿九）</span>{% endif %}</span>{% endif %}
+                {% if v.zodiac %}<span class="meta-sep">·</span><span class="meta-item">属{{ v.zodiac }}</span>{% endif %}
+                {% if v.constellation %}<span class="meta-sep">·</span><span class="meta-item">{{ v.constellation }}{% if v.constellation_approx %}<span class="meta-approx">（近似）</span>{% endif %}</span>{% endif %}
+                <span class="meta-sep">·</span><span class="meta-item">{% if v.age is not none %}{{ v.age }} 周岁{% else %}—{% endif %}</span>
+              </p>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <p class="spotlight-total">共 {{ today_views|length }} 人</p>
+    </div>
+  {% else %}
+    <div class="today-empty" role="status">
+      <p class="today-empty-title">今天没有生日</p>
+      {% if next_hint %}
+      <p class="today-empty-sub">最近的生日在 {{ next_hint.days }} 天后 · {{ next_hint.name }}</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+
+{% if pinned_views %}
+<section class="section" aria-labelledby="pinned-title">
+  <div class="section-head">
+    <h2 class="section-title" id="pinned-title">置顶 <span class="section-count">· {{ pinned_views|length }}</span></h2>
+    <p class="section-meta">始终在最前</p>
+  </div>
+  <div class="person-list">
+    {% for v in pinned_views %}
+      {% include "_person_row.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section" aria-labelledby="list-title">
+  <div class="section-head">
+    <h2 class="section-title" id="list-title">全部记录 <span class="section-count">· {{ views|length }}</span></h2>
+    <p class="section-meta">{% if sort=='days' %}按倒计时升序{% elif sort=='name' %}按姓名{% elif sort=='age' %}按周岁{% else %}按创建时间{% endif %}</p>
+  </div>
+
+  {% if not views %}
+    {% if q or group_filter or pinned_only %}
+    <div class="empty-state empty-state-search">
+      <p class="empty-title">{% if q %}没有匹配「{{ q }}」的记录{% else %}当前筛选下没有记录{% endif %}</p>
+      <p class="empty-lead">试试换个关键词，或清空筛选条件。</p>
+      <a class="btn btn-ghost" href="{{ url_for('main.index') }}">清空筛选</a>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-mark" aria-hidden="true"><span class="empty-mark-dot"></span></div>
+      <p class="empty-title">还没有记录</p>
+      <p class="empty-lead">把重要的人记下来，系统会在该提醒的时候告诉你。</p>
+      <a class="btn btn-primary" href="{{ url_for('main.person_new') }}">新增第一位</a>
+    </div>
+    {% endif %}
+  {% elif views|length == today_views|length and not pinned_views %}
+    <div class="empty-inline">
+      <p class="empty-inline-text">除了今天，没有其他记录。</p>
+    </div>
+  {% else %}
+    {% for grp in grouped %}
+      {% if grp.name != '全部' %}
+      <div class="group-block">
+        <div class="group-head">
+          <h3 class="group-title">{{ grp.name }} <span class="group-count">· {{ grp['items']|length }}</span></h3>
+        </div>
+        <div class="person-list">
+          {% for v in grp['items'] %}
+            {% include "_person_row.html" %}
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+        <div class="person-list">
+          {% for v in grp['items'] %}
+            {% include "_person_row.html" %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+</section>
+
+<a class="fab" href="{{ url_for('main.person_new') }}" aria-label="新增生日"><span aria-hidden="true">＋</span></a>
+
+{% endblock %}
+
+{% block toast %}
+{% if request.args.get('undo') %}
+<div class="toast" role="status" aria-live="polite">
+  <span class="toast-bar" aria-hidden="true"></span>
+  <div class="toast-inner">
+    <p class="toast-text">已删除 {{ request.args.get('undo_name','该记录') }}</p>
+    <form class="toast-form" method="post" action="{{ url_for('main.person_undo') }}">
+      <button class="toast-action" type="submit">撤销</button>
+    </form>
+  </div>
+  <span class="toast-timer" aria-hidden="true"></span>
+  <p class="toast-note">5 秒内可撤销</p>
+</div>
+{% endif %}
+{% endblock %}

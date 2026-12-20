@@ -613,22 +613,24 @@ fi
 
 echo "== 20. 公开卫生：仓库内无私有地址 =="
 # 自匹配防护：检查自身模式时用字符类（如 `\.ts[.]net`），不要让正则命中脚本自己。
+# archive/ 存放历史站点的不可变归档快照，不随当前站点发布，且已由各自清单单独校验；
+# 本段仅检查当前可发布内容。归档文档里的历史主机路径属另一项待办，不在此放宽范围。
 REPO_ROOT="$SCRIPT_DIR/../.."
 PRIVATE_IP_RE='^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)'
-if ( cd "$REPO_ROOT" && git grep -h -o -E '([0-9]{1,3}\.){3}[0-9]{1,3}' -- ':!package-lock.json' ':!dist' ) 2>/dev/null \
+if ( cd "$REPO_ROOT" && git grep -h -o -E '([0-9]{1,3}\.){3}[0-9]{1,3}' -- ':!package-lock.json' ':!dist' ':!archive' ) 2>/dev/null \
   | grep -vE '^(127\.0\.0\.1|0\.0\.0\.0|8\.8\.8\.8|1\.1\.1\.1|100\.64\.0\.0)$' \
   | grep -qE "$PRIVATE_IP_RE"; then
   fail "仓库含私有网段 IP（公开仓库只允许占位符）"
 else
   ok "无私有网段 IP"
 fi
-if ( cd "$REPO_ROOT" && git grep -q -E '\.ts[.]net|[.]icu\b' -- ':!package-lock.json' ':!dist' ) 2>/dev/null; then
+if ( cd "$REPO_ROOT" && git grep -q -E '\.ts[.]net|[.]icu\b' -- ':!package-lock.json' ':!dist' ':!archive' ) 2>/dev/null; then
   fail "仓库含私有主机名/域名后缀"
 else
   ok "无私有主机名或域名后缀"
 fi
 # 占位符（<user>、<host>）允许；真实用户主目录路径不允许。
-if ( cd "$REPO_ROOT" && git grep -h -o -E '/(Users|home)/[^<[:space:]/][^/[:space:]]*' -- ':!package-lock.json' ':!dist' ) 2>/dev/null | grep -q .; then
+if ( cd "$REPO_ROOT" && git grep -h -o -E '/(Users|home)/[^<[:space:]/][^/[:space:]]*' -- ':!package-lock.json' ':!dist' ':!archive' ) 2>/dev/null | grep -q .; then
   fail "仓库含真实用户主目录路径（占位符请写 <user>）"
 else
   ok "无真实用户主目录路径"

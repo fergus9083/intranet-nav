@@ -1,0 +1,40 @@
+npm notice run <HOST>-intranet-base@0.1.0 build
+npm notice run astro build
+05:12:53 [types] Generated 41ms
+05:12:53 [build] output: "static"
+05:12:53 [build] mode: "static"
+05:12:53 [build] directory: <HOME>
+05:12:53 [build] Collecting build info...
+05:12:53 [build] ✓ Completed in 47ms.
+05:12:53 [build] Building static entrypoints...
+05:12:54 [vite] ✓ built in 335ms
+05:12:54 [vite] ✓ built in 10ms
+05:12:54 [build] Rearranging server assets...
+
+ generating static routes 
+05:12:54   ├─ /bot-context/designer/index.html (+3ms) 
+05:12:54   ├─ /bot-context/frontend/index.html (+1ms) 
+05:12:54   ├─ /bot-context/github/index.html (+1ms) 
+05:12:54   ├─ /bot-context/qa/index.html (+0ms) 
+05:12:54   ├─ /bot-context/ops/index.html (+1ms) 
+05:12:54   ├─ /bot-context/reviewer/index.html (+1ms) 
+05:12:54   ├─ /bot-context/docs/index.html (+0ms) 
+05:12:54   ├─ /bot-context/agents/index.html (+0ms) 
+05:12:54   ├─ /bot-context/build/index.html (+0ms) 
+05:12:54   ├─ /bot-context/ci/index.html (+0ms) 
+05:12:54   ├─ /bot-context/default/index.html (+0ms) 
+05:12:54   ├─ /bot-context/hrbp/index.html (+0ms) 
+05:12:54   ├─ /bot-context/product-architect/index.html (+0ms) 
+05:12:54   ├─ /bot-context/shengwen/index.html (+0ms) 
+05:12:54   ├─ /bot-context/u7f51-u7ad9-u5927-u7ba1-u5bb6/index.html (+0ms) 
+05:12:54   ├─ /bot-context/u90ae-u7bb1-u7ba1-u5bb6/index.html (+0ms) 
+05:12:54   ├─ /bot-context/index.html (+0ms) 
+05:12:54   ├─ /concert-tracker/index.html (+1ms) 
+05:12:54   ├─ /github-stats/index.html (+3ms) 
+05:12:54   ├─ /tool-skeleton/index.html (+0ms) 
+05:12:54   ├─ /index.html (+1ms) 
+05:12:54 ✓ Completed in 21ms.
+
+05:12:54 [build] ✓ Completed in 378ms.
+05:12:54 [build] 21 page(s) built in 426ms
+05:12:54 [build] Complete!
