@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{% block title %}生日提醒{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="br-page">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="page">
+    <header class="site-header">
+      <div class="site-header-inner">
+        <div class="brand-block">
+          <p class="brand-mark"><a class="brand-home" href="{{ url_for('main.index') }}">生日提醒</a></p>
+          <p class="brand-sub">BIRTHDAY / 倒计时与提醒</p>
+        </div>
+        <div class="header-meta">
+          <p class="header-date">{{ today_cn }}</p>
+          <nav class="header-nav" aria-label="页面导航">
+            <a class="nav-link{% if request.path == '/' %} is-active{% endif %}" href="{{ url_for('main.index') }}">列表</a>
+            <a class="nav-link{% if request.path.startswith('/calendar') %} is-active{% endif %}" href="{{ url_for('main.calendar_view') }}">月历</a>
+            <a class="nav-link{% if request.path.startswith('/settings') %} is-active{% endif %}" href="{{ url_for('main.settings_page') }}">设置</a>
+          </nav>
+        </div>
+      </div>
+      <div class="header-rule" aria-hidden="true"></div>
+    </header>
+
+    {% if not bark_configured %}
+    <div class="notice notice-warn" role="status">
+      <span class="notice-bar" aria-hidden="true"></span>
+      <p class="notice-text">未配置推送，不会收到提醒。<a class="notice-link" href="{{ url_for('main.settings_page') }}">去设置</a></p>
+    </div>
+    {% endif %}
+
+    {% if last_failed is defined and last_failed %}
+    <div class="notice notice-danger" role="status">
+      <span class="notice-bar" aria-hidden="true"></span>
+      <p class="notice-text">最近一次推送失败，<a class="notice-link" href="{{ url_for('main.settings_page') }}">查看详情</a></p>
+    </div>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-stack" aria-live="polite">
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">
+          <span class="flash-dot" aria-hidden="true"></span>
+          <p class="flash-text">{{ message }}</p>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    <main id="main" class="main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-rule" aria-hidden="true"></div>
+      <p class="footer-text">birthday-v3 · {{ total_count|default(0) }} 条记录 · 今日判定 Asia/Shanghai</p>
+      <p class="footer-text footer-muted">数据仅本机内网使用 · 不含密钥导出</p>
+    </footer>
+  </div>
+
+  {% block toast %}{% endblock %}
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

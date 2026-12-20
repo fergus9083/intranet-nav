@@ -1,0 +1,51 @@
+<article class="person-row{% if v.is_today %} is-today{% endif %}{% if v.out_of_range %} is-out-of-range{% endif %}">
+  <div class="person-countdown">
+    {% if v.out_of_range %}
+      <span class="badge badge-out">超出范围</span>
+    {% elif v.is_today %}
+      <span class="badge badge-today">今天</span>
+    {% elif v.days_until <= 7 %}
+      <span class="badge badge-soon">{{ v.days_until }} 天后</span>
+    {% else %}
+      <span class="badge badge-later">还有 {{ v.days_until }} 天</span>
+    {% endif %}
+  </div>
+
+  <div class="person-main">
+    <div class="person-name-row">
+      <h3 class="person-name"><a class="name-link" href="{{ url_for('main.person_edit', person_id=v.id) }}">{{ v.name }}</a></h3>
+      {% if v.is_today %}<span class="cake" aria-hidden="true">🎂</span>{% endif %}
+    </div>
+    <p class="person-meta">
+      <span class="meta-item">{{ v.solar_cn }}</span>
+      {% if v.lunar_original %}<span class="meta-sep">·</span><span class="meta-item meta-lunar">农历{{ v.lunar_original }}{% if v.is_clamped_this_year %}<span class="meta-warn">（今年无三十，按廿九）</span>{% endif %}</span>{% endif %}
+      {% if v.occ.is_feb29_fallback %}<span class="meta-sep">·</span><span class="meta-item meta-warn">平年按 2 月 28 日</span>{% endif %}
+      <span class="meta-sep">·</span><span class="meta-item">{% if v.zodiac %}属{{ v.zodiac }}{% else %}—{% endif %}</span>
+      <span class="meta-sep">·</span><span class="meta-item">{% if v.constellation %}{{ v.constellation }}{% if v.constellation_approx %}<span class="meta-approx">（近似）</span>{% endif %}{% else %}—{% endif %}</span>
+      <span class="meta-sep">·</span><span class="meta-item">{% if v.age is not none %}{{ v.age }} 周岁{% else %}—{% endif %}</span>
+      {% if v.out_of_range %}<span class="meta-sep">·</span><span class="meta-item meta-warn">日期超出支持范围（1900–2100）</span>{% endif %}
+    </p>
+  </div>
+
+  <div class="person-side">
+    {% if v.out_of_range %}<span class="group-tag">不参与提醒</span>{% endif %}
+      {% if v.is_pinned %}<span class="pin-mark" role="img" aria-label="已置顶" title="已置顶">★</span>{% endif %}
+      <span class="group-tag{% if v.out_of_range %} group-tag-muted{% endif %}">{{ v.group_name }}</span>
+    <div class="row-actions">
+      <a class="icon-btn" href="{{ url_for('main.person_edit', person_id=v.id) }}" aria-label="编辑 {{ v.name }}">编辑</a>
+      <details class="delete-pop">
+        <summary class="icon-btn icon-btn-danger" aria-label="删除 {{ v.name }}">删除</summary>
+        <div class="delete-confirm">
+          <p class="delete-confirm-title">删除「{{ v.name }}」？</p>
+          <p class="delete-confirm-text">此操作可在 5 秒内撤销。</p>
+          <div class="delete-confirm-actions">
+            <form method="post" action="{{ url_for('main.person_delete', person_id=v.id) }}">
+              <button class="btn btn-danger" type="submit">确认删除</button>
+            </form>
+            <a class="btn btn-ghost" href="{{ url_for('main.index', q=q, group=group_filter, sort=sort, pinned=('1' if pinned_only else None)) }}">取消</a>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</article>
