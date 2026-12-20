@@ -12,8 +12,8 @@
 | 发布前隐私与产物合规内审 | `t_aaf871b8` | **PASS**（阻断项 0；站点侧隐私门 OPEN，放行 github 归档） | `qa-t_aaf871b8-20261220T154815Z-a493eac3` | `ef62418a4265506ebcb9f2871324b2f8` |
 | 线上版本冒烟与部署证据 | `t_cddfc8bd` | **PASS**（一致性判定 PASS；双端口×12 路径真实 HTTP 冒烟；回滚 READY 未触发） | `t_cddfc8bd-run-20261220T154622Z-5b2f2e1a` | `t_cddfc8bd-live-evidence-20261220T154622Z-426ae9837fc74aa48872e1000cb0f21d` |
 
-- 隐私内审报告：`/Users/fergus/workspace/concert-tracker/qa-prerelease-privacy-artifact-audit-t_aaf871b8.md`（sha256 `b035632da0f9eb18b5a49bb9899906a2837a34c66ba6488da42f0b00b641473c`，与 `.md.sha256` 侧车一致）。
-- 线上证据包：`/Users/fergus/.hermes/kanban/boards/nav-redesign/artifacts/live-evidence/t_cddfc8bd-run-20261220T154622Z-5b2f2e1a/`；`MANIFEST.json` sha256 `23bf4ac9ae724b7abdb52d7e1fc96408350fc9529e6eb2f27b2f5998f3a3f093`（105 文件独立重算全匹配）。
+- 隐私内审报告：`<INTERNAL_PATH>`（sha256 `b035632da0f9eb18b5a49bb9899906a2837a34c66ba6488da42f0b00b641473c`，与 `.md.sha256` 侧车一致）。
+- 线上证据包：`<INTERNAL_PATH><WORKSPACE>/artifacts/live-evidence`；`MANIFEST.json` sha256 `23bf4ac9ae724b7abdb52d7e1fc96408350fc9529e6eb2f27b2f5998f3a3f093`（105 文件独立重算全匹配）。
 
 ## 2. 归档完整性（仓库侧）
 
