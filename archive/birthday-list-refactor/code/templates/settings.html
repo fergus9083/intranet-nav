@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}设置 · 生日提醒{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="page-head-main">
+    <p class="eyebrow">SETTINGS / 设置</p>
+    <h1 class="page-title">设置</h1>
+    <p class="page-lead">管理提醒档位、推送状态、分组与备份。密钥只来自环境变量，不在页面显示。</p>
+  </div>
+</section>
+
+<section class="section settings-section">
+  <div class="section-head">
+    <h2 class="section-title">默认提醒档位</h2>
+    <p class="section-meta">新录入人物默认继承此设置</p>
+  </div>
+  <form class="inline-form" method="post" action="{{ url_for('main.settings_save_offsets') }}">
+    <div class="field field-inline-grow">
+      <label class="field-label" for="default_offsets">档位（逗号分隔，0=当天）</label>
+      <input class="input" id="default_offsets" name="default_offsets" type="text" value="{{ default_offsets|join(',') }}" placeholder="7,3,1,0">
+    </div>
+    <div class="field field-inline-btn">
+      <button class="btn btn-primary" type="submit">保存</button>
+    </div>
+  </form>
+  <p class="field-hint">示例：7,3,1,0 表示提前 7 天、3 天、1 天、当天各提醒一次。</p>
+</section>
+
+<section class="section settings-section">
+  <div class="section-head">
+    <h2 class="section-title">Bark 推送</h2>
+    <p class="section-meta">地址与 key 从环境变量读取</p>
+  </div>
+  <div class="kv-card">
+    <div class="kv-row">
+      <span class="kv-key">状态</span>
+      <span class="kv-val">
+        {% if bark_configured %}
+          <span class="status-badge status-ok"><span class="status-shape" aria-hidden="true">●</span> 已配置</span>
+        {% else %}
+          <span class="status-badge status-warn"><span class="status-shape" aria-hidden="true">▲</span> 未配置</span>
+        {% endif %}
+      </span>
+    </div>
+    <div class="kv-row">
+      <span class="kv-key">密钥</span>
+      <span class="kv-val kv-mono">{% if bark_configured %}已从环境变量读取（不显示）{% else %}未设置{% endif %}</span>
+    </div>
+    <div class="kv-row">
+      <span class="kv-key">说明</span>
+      <span class="kv-val kv-muted">环境变量：BARK_KEY / BARK_SERVER。不得写入页面、数据库、导出文件或 Git。</span>
+    </div>
+  </div>
+  <div class="settings-actions">
+    <form method="post" action="{{ url_for('main.test_push') }}">
+      <button class="btn btn-ghost" type="submit">发送测试推送</button>
+    </form>
+  </div>
+</section>
+
+<section class="section settings-section">
+  <div class="section-head">
+    <h2 class="section-title">推送记录</h2>
+    <p class="section-meta">最近 20 条</p>
+  </div>
+  {% if push_logs %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>日期</th>
+          <th>档位</th>
+          <th>人数</th>
+          <th>状态</th>
+          <th>原因</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in push_logs %}
+        <tr>
+          <td class="td-mono" data-label="时间">{{ log.trigger_time[:19] }}</td>
+          <td class="td-mono" data-label="日期">{{ log.push_date }}</td>
+          <td class="td-mono" data-label="档位">{{ log.offsets_covered }}</td>
+          <td class="td-mono" data-label="人数">{{ log.person_count }}</td>
+          <td data-label="状态">
+            {% if log.status in ('success','补发成功') %}
+              <span class="status-badge status-ok"><span class="status-shape" aria-hidden="true">●</span> {{ log.status }}</span>
+            {% else %}
+              <span class="status-badge status-danger"><span class="status-shape" aria-hidden="true">■</span> {{ log.status }}</span>
+            {% endif %}
+          </td>
+          <td class="td-reason" data-label="原因">{% if log.reason and log.reason != 'ok' %}{{ log.reason }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-inline-text">暂无推送记录。</p>
+  {% endif %}
+</section>
+
+<section class="section settings-section">
+  <div class="section-head">
+    <h2 class="section-title">分组管理</h2>
+    <p class="section-meta">删除分组时成员会移到“其他”</p>
+  </div>
+  <div class="group-manage-list">
+    {% for g in groups %}
+    <div class="group-manage-row">
+      <div class="group-manage-name">
+        <span class="group-tag">{{ g.name }}</span>
+        {% if g.is_builtin %}<span class="meta-muted">系统预置</span>{% endif %}
+      </div>
+      <div class="group-manage-actions">
+        {% if g.name != '其他' %}
+        <form class="inline-mini" method="post" action="{{ url_for('main.group_rename', group_id=g.id) }}">
+          <label class="sr-only" for="rename-{{ g.id }}">重命名 {{ g.name }}</label>
+          <input class="input input-sm" id="rename-{{ g.id }}" name="name" type="text" value="{{ g.name }}" maxlength="20">
+          <button class="btn btn-ghost btn-sm" type="submit">重命名</button>
+        </form>
+        <form class="inline-mini" method="post" action="{{ url_for('main.group_delete', group_id=g.id) }}">
+          <button class="btn btn-ghost btn-sm" type="submit">删除</button>
+        </form>
+        {% else %}
+        <button class="btn btn-ghost btn-sm" type="button" disabled aria-disabled="true">删除</button>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <form class="inline-form group-add-form" method="post" action="{{ url_for('main.group_new') }}">
+    <div class="field field-inline-grow">
+      <label class="field-label" for="new-group-name">新增分组</label>
+      <input class="input" id="new-group-name" name="name" type="text" placeholder="例如：同学" maxlength="20">
+    </div>
+    <div class="field field-inline-btn">
+      <button class="btn btn-ghost" type="submit">＋ 新增</button>
+    </div>
+  </form>
+</section>
+
+<section class="section settings-section">
+  <div class="section-head">
+    <h2 class="section-title">备份与导出</h2>
+    <p class="section-meta">自动备份每天 03:00，保留最近 30 份</p>
+  </div>
+  <div class="settings-actions">
+    <form method="post" action="{{ url_for('main.backup_now') }}">
+      <button class="btn btn-ghost" type="submit">立即备份</button>
+    </form>
+    <a class="btn btn-primary" href="{{ url_for('main.export_download') }}">导出 JSON</a>
+  </div>
+  <p class="field-hint">导出文件不包含 Bark 地址与 key。</p>
+
+  {% if backups %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>文件名</th><th>时间</th><th>大小</th><th>类型</th></tr>
+      </thead>
+      <tbody>
+        {% for b in backups %}
+        <tr>
+          <td class="td-mono" data-label="文件名">{{ b.name }}</td>
+          <td class="td-mono" data-label="时间">{{ b.mtime[:19] }}</td>
+          <td class="td-mono" data-label="大小">{{ b.size }} B</td>
+          <td data-label="类型">{{ '自动' if b.kind == 'auto' else ('手动' if b.kind == 'manual' else b.kind) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-inline-text">暂无备份文件。</p>
+  {% endif %}
+</section>
+
+{% endblock %}

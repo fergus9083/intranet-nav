@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}{% if mode=='new' %}新增生日{% else %}编辑生日{% endif %} · 生日提醒{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="page-head-main">
+    <p class="eyebrow">{% if mode=='new' %}NEW / 新增{% else %}EDIT / 编辑{% endif %}</p>
+    <h1 class="page-title">{% if mode=='new' %}新增生日{% else %}编辑 · {{ form.name }}{% endif %}</h1>
+    <p class="page-lead">录入出生信息。农历生日会自动换算今年对应的公历日期。</p>
+  </div>
+  <div class="page-head-side">
+    <a class="btn btn-ghost" href="{{ url_for('main.index') }}">返回列表</a>
+  </div>
+</section>
+
+<section class="section form-section">
+  {% if errors %}
+  <div class="form-errors" role="alert">
+    <p class="form-errors-title">{{ errors|length }} 处填写有误，请检查：</p>
+    <ul class="form-errors-list">
+      {% for err in errors %}<li>{{ err }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <form class="person-form" method="post" action="{% if mode=='new' %}{{ url_for('main.person_new') }}{% else %}{{ url_for('main.person_edit', person_id=person.id) }}{% endif %}">
+    <div class="form-block">
+      <div class="form-block-head">
+        <h2 class="form-block-title">基本信息</h2>
+      </div>
+      <div class="field">
+        <label class="field-label" for="name">姓名 <span class="req">*</span></label>
+        <input class="input" id="name" name="name" type="text" required maxlength="50" value="{{ form.name }}" placeholder="例如：张三">
+      </div>
+    </div>
+
+    <div class="form-block">
+      <div class="form-block-head">
+        <h2 class="form-block-title">生日</h2>
+      </div>
+
+      <div class="field">
+        <span class="field-label">历法类型 <span class="req">*</span></span>
+        <div class="chip-group">
+          <label class="chip-option">
+            <input type="radio" name="calendar_type" value="solar"{% if form.calendar_type != 'lunar' %} checked{% endif %}>
+            <span class="chip">公历</span>
+          </label>
+          <label class="chip-option">
+            <input type="radio" name="calendar_type" value="lunar"{% if form.calendar_type == 'lunar' %} checked{% endif %}>
+            <span class="chip">农历</span>
+          </label>
+        </div>
+        <p class="field-hint">切换历法时请确认月/日是否仍是你要的日期。</p>
+      </div>
+
+      <div class="form-row form-row-3">
+        <div class="field">
+          <label class="field-label" for="birth_year">出生年份（可选）</label>
+          <input class="input" id="birth_year" name="birth_year" type="number" min="1900" max="{{ today.year }}" value="{{ form.birth_year }}" placeholder="如 1992">
+          <p class="field-hint">不填则周岁/生肖显示“—”。</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="birth_month">月 <span class="req">*</span></label>
+          <input class="input" id="birth_month" name="birth_month" type="number" min="1" max="12" required value="{{ form.birth_month }}" placeholder="1-12">
+        </div>
+        <div class="field">
+          <label class="field-label" for="birth_day">日 <span class="req">*</span></label>
+          <input class="input" id="birth_day" name="birth_day" type="number" min="1" max="31" required value="{{ form.birth_day }}" placeholder="1-31">
+        </div>
+      </div>
+
+      <div class="field field-inline-check">
+        <label class="check-label">
+          <input type="checkbox" name="is_leap_month" value="1"{% if form.is_leap_month %} checked{% endif %}>
+          <span>这是闰月出生（仅农历）</span>
+        </label>
+        <p class="field-hint">若出生在闰月：有同闰月的年份按闰月提醒；没有则按同名平月。平月出生永远不改到闰月。</p>
+      </div>
+
+      <div class="preview-box" aria-live="polite">
+        <p class="preview-label">预览（保存后按规则计算）</p>
+        <p class="preview-text">今年生日将根据历法与规则自动换算；农历三十遇小月会按廿九处理，2 月 29 日平年按 2 月 28 日。</p>
+      </div>
+    </div>
+
+    <div class="form-block">
+      <div class="form-block-head">
+        <h2 class="form-block-title">归类</h2>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="field">
+          <label class="field-label" for="group_name">分组</label>
+          <input class="input" id="group_name" name="group_name" type="text" list="group-options" value="{{ form.group_name }}" placeholder="朋友">
+          <datalist id="group-options">
+            {% for g in groups %}<option value="{{ g.name }}">{% endfor %}
+          </datalist>
+        </div>
+        <div class="field field-inline-check field-pin">
+          <label class="check-label">
+            <input type="checkbox" name="is_pinned" value="1"{% if form.is_pinned %} checked{% endif %}>
+            <span>置顶（始终排最前）</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-block">
+      <div class="form-block-head">
+        <h2 class="form-block-title">提醒</h2>
+      </div>
+      <div class="field">
+        <span class="field-label">提醒档位</span>
+        <div class="radio-stack">
+          <label class="radio-label">
+            <input type="radio" name="remind_offsets_mode" value="inherit"{% if form.remind_offsets_mode == 'inherit' %} checked{% endif %}>
+            <span>继承全局默认（{{ default_offsets|join(',') }}）</span>
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="remind_offsets_mode" value="custom"{% if form.remind_offsets_mode == 'custom' %} checked{% endif %}>
+            <span>自定义档位（提前天数，逗号分隔）</span>
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="remind_offsets_mode" value="off"{% if form.remind_offsets_mode == 'off' %} checked{% endif %}>
+            <span>不提醒</span>
+          </label>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="remind_offsets">自定义档位</label>
+        <input class="input" id="remind_offsets" name="remind_offsets" type="text" value="{{ form.remind_offsets }}" placeholder="例如 7,3,1,0">
+        <p class="field-hint">取值 0–365 的整数，0 代表当天；逗号分隔。</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="note">备注（可选）</label>
+        <textarea class="input input-textarea" id="note" name="note" rows="3" maxlength="200" placeholder="可选">{{ form.note }}</textarea>
+      </div>
+    </div>
+
+    {% if duplicate %}
+    <div class="form-block form-block-warn">
+      <p class="warn-text">已存在同名记录「{{ duplicate.name }}」。如确认不是同一人，可继续保存。</p>
+      <label class="check-label">
+        <input type="checkbox" name="confirm_duplicate" value="1">
+        <span>我确认继续保存同名记录</span>
+      </label>
+    </div>
+    {% endif %}
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">保存</button>
+      <a class="btn btn-ghost" href="{{ url_for('main.index') }}">取消</a>
+      {% if mode == 'edit' %}
+      <span class="form-actions-spacer"></span>
+      <a class="btn btn-danger-outline" href="#delete-panel">删除…</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if mode == 'edit' %}
+  <div class="danger-zone" id="delete-panel">
+    <div class="danger-zone-head">
+      <h2 class="danger-zone-title">删除此记录</h2>
+      <p class="danger-zone-text">删除后可在 5 秒内撤销；超时后需从备份找回。</p>
+    </div>
+    <form method="post" action="{{ url_for('main.person_delete', person_id=person.id) }}">
+      <button class="btn btn-danger" type="submit">确认删除「{{ form.name }}」</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
