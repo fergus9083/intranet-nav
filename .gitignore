@@ -40,3 +40,8 @@ artists.json
 /演唱会行程跟踪/
 /生日提醒/
 /额度追踪系统/
+
+# AI 格局雷达：上游导出的真实数据副本不入库（只发布展示框架）。
+# 构建前把 report.json / metrics.json 放进 src/ai-radar/data/，缺失时页面显示空状态。
+/src/ai-radar/data/report.json
+/src/ai-radar/data/metrics.json

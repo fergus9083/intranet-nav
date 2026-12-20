@@ -1,0 +1,38 @@
+---
+// 单条报告 claim：结论常显，五段式明细折叠，来源与交叉验证标记常显。
+import { normalizeClaim } from '../lib/report-model.mjs';
+
+interface Props {
+  claim: unknown;
+}
+
+const { claim } = Astro.props;
+const c = normalizeClaim(claim);
+---
+
+<article class="ar-claim">
+  <p class="ar-claim-conclusion">{c.conclusion}</p>
+  <p class="ar-claim-tags">
+    <span class="ar-tag">{c.claimType}</span>
+    <span class="ar-tag">置信度：{c.confidence}</span>
+    {c.crossValidated && <span class="ar-tag ar-tag-ok">交叉验证</span>}
+  </p>
+  <details class="ar-claim-details">
+    <summary>五段式明细（数据依据 / 量级 / 分析）</summary>
+    <dl class="ar-claim-dl">
+      <dt>数据依据</dt>
+      <dd>{c.dataBasis}</dd>
+      <dt>量级</dt>
+      <dd>{c.magnitude}</dd>
+      <dt>分析</dt>
+      <dd>{c.analysis}</dd>
+    </dl>
+  </details>
+  {
+    c.sources.length > 0 && (
+      <p class="ar-sources">
+        指标溯源：<code>{c.sources.join(' · ')}</code>
+      </p>
+    )
+  }
+</article>

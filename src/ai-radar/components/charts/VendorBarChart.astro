@@ -1,0 +1,97 @@
+---
+// 厂商能力对比：II 最大值（亮条）与中位数（灰条）。纯构建期 SVG，无 JS。
+import DataNote from '../DataNote.astro';
+import { fmtNum, maxOf, scaleLinear, truncate } from '../../lib/report-model.mjs';
+
+interface Props {
+  rows: Array<{ creator: string; max: number | null; median: number | null; n: number }>;
+  id: string;
+  width?: number;
+}
+
+const { rows, id, width = 680 } = Astro.props;
+const labelW = 132;
+const valueW = 180;
+const barW = Math.max(80, width - labelW - valueW);
+const rowH = 36;
+const top = 10;
+const axisH = 28;
+const height = top + rows.length * rowH + axisH;
+const domainMax = Math.max(10, Math.ceil(maxOf(rows.map((r) => r.max), 10) / 10) * 10);
+const x = scaleLinear(0, domainMax, 0, barW);
+const ticks: number[] = [];
+for (let t = 0; t <= domainMax; t += 20) ticks.push(t);
+if (ticks[ticks.length - 1] !== domainMax) ticks.push(domainMax);
+---
+
+<figure class="ar-figure">
+  <div class="ar-chart-scroll" tabindex="0" role="group" aria-label="厂商能力图表：小屏可横向滚动">
+  <svg
+    class="ar-chart"
+    viewBox={`0 0 ${width} ${height}`}
+    role="img"
+    aria-labelledby={`${id}-title ${id}-desc`}
+    preserveAspectRatio="xMidYMid meet"
+  >
+    <title id={`${id}-title`}>厂商能力对比：II 最大值与中位数</title>
+    <desc id={`${id}-desc`}>
+      横向条形图，每行一个厂商。亮色长条为 II 最大值，灰色短条为 II 中位数。仅统计有 II 评分的模型，n 为参与评分的模型数。
+    </desc>
+    {
+      ticks.map((t) => (
+        <g>
+          <line
+            class="ar-grid"
+            x1={labelW + x(t)}
+            y1={top}
+            x2={labelW + x(t)}
+            y2={top + rows.length * rowH}
+          />
+          <text class="ar-axis" x={labelW + x(t)} y={height - 10} text-anchor="middle">
+            {t}
+          </text>
+        </g>
+      ))
+    }
+    {
+      rows.map((r, i) => {
+        const y = top + i * rowH;
+        return (
+          <g>
+            <text class="ar-label" x="0" y={y + 14}>
+              {truncate(r.creator, 12)}
+            </text>
+            <rect
+              class="ar-bar"
+              x={labelW}
+              y={y + 2}
+              width={Math.max(1, x(r.max))}
+              height="13"
+              rx="2"
+            />
+            {r.median !== null && (
+              <rect
+                class="ar-bar-median"
+                x={labelW}
+                y={y + 19}
+                width={Math.max(1, x(r.median))}
+                height="6"
+                rx="1"
+              />
+            )}
+            <text class="ar-value" x={labelW + barW + 10} y={y + 14}>
+              {`II ${fmtNum(r.max)} · 中位 ${fmtNum(r.median)} · n=${r.n}`}
+            </text>
+          </g>
+        );
+      })
+    }
+  </svg>
+  </div>
+  <figcaption>厂商能力概览（按 II 最大值降序，最多展示前 8 家）。</figcaption>
+  <DataNote
+    meaning="横轴为智能指数 II（0–100 越高越强）。每行亮条是厂商内最高 II，灰条是 II 中位数；两者一起看，避免只看单个尖子模型。"
+    method="仅 II 非空的模型参与；n 为参与评分的模型数。不使用模型数量求和或计数，避免模型多的厂商靠数量占优。"
+    source="AI 雷达权威库本期快照的结构化指标 A.vendor_capability（Artificial Analysis 公开数据）。"
+  />
+</figure>

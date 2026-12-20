@@ -1,0 +1,94 @@
+---
+// 一个报告章节：s1 结论正文去重，s2 用 items 结构化条目，其余渲染 claims。
+import ClaimCard from './ClaimCard.astro';
+import { changeItems } from '../lib/report-model.mjs';
+
+interface Props {
+  section: {
+    key: string;
+    title?: string;
+    claims?: unknown[];
+    text?: string;
+    char_count?: number;
+    note?: string;
+    has_real_change?: boolean;
+  };
+  index: number;
+}
+
+const { section, index } = Astro.props;
+const label = String(index).padStart(2, '0');
+const claims = Array.isArray(section.claims) ? section.claims : [];
+const isConclusion = section.key === 's1_core_conclusion';
+const conclusionText = isConclusion && typeof section.text === 'string' ? section.text : null;
+// s1 的 claim 与 text 是同一段结论：正文已展示，明细只渲染剩余 claim。
+const claimsToRender = conclusionText ? claims.slice(1) : claims;
+const isChanges = section.key === 's2_top5_changes';
+const items = isChanges ? changeItems({ sections: { s2_top5_changes: section } }) : [];
+// 上游标题是「本期五大重要变化」；没有达标变化时改标题，避免把稳态观察包装成变化。
+const displayTitle =
+  isChanges && section.has_real_change !== true
+    ? '本期重要观察（未检出达标变化）'
+    : (section.title ?? section.key);
+const honestNote = isChanges
+  ? section.has_real_change === true
+    ? '本期检出达标变化。'
+    : section.note ?? '本期未检出满足阈值的变化：下列为稳态观察事实，不包装成本期变化。'
+  : null;
+---
+
+<section class="ar-section" id={section.key} aria-labelledby={`${section.key}-title`}>
+  <header class="ar-section-head">
+    <span class="ar-section-index" aria-hidden="true">{label}</span>
+    <h2 id={`${section.key}-title`}>{displayTitle}</h2>
+  </header>
+
+  {
+    conclusionText && (
+      <p class="ar-s1-text">{conclusionText}</p>
+    )
+  }
+  {
+    conclusionText && typeof section.char_count === 'number' && (
+      <p class="ar-small">{section.char_count} 字 · 结论由结构化指标确定性生成，未调用 AI 模型。</p>
+    )
+  }
+
+  {
+    honestNote && (
+      <p class="ar-honest">{honestNote}</p>
+    )
+  }
+
+  {
+    isChanges && items.length > 0 && (
+      <ol class="ar-change-list">
+        {items.map((it, i) => (
+          <li class="ar-change">
+            <p class="ar-change-head">
+              <span class="ar-change-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <span class="ar-tag">{it.claimType}</span>
+              <strong>{it.what}</strong>
+            </p>
+            <p class="ar-change-who">{it.who}</p>
+            <p class="ar-change-data">{it.dataChange}</p>
+            <p class="ar-change-why">{it.why}</p>
+            {it.sources.length > 0 && (
+              <p class="ar-sources">指标溯源：<code>{it.sources.join(' · ')}</code></p>
+            )}
+          </li>
+        ))}
+      </ol>
+    )
+  }
+
+  {
+    claimsToRender.length > 0 && (
+      <div class="ar-claims">
+        {claimsToRender.map((c) => (
+          <ClaimCard claim={c} />
+        ))}
+      </div>
+    )
+  }
+</section>

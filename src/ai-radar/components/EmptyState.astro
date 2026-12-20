@@ -1,0 +1,17 @@
+---
+// 诚实的空状态：数据真的为空时说明「为什么空、缺什么、何时能判断」，
+// 不用占位假数据凑图表。
+interface Props {
+  title: string;
+  body: string;
+  detail?: string;
+}
+
+const { title, body, detail } = Astro.props;
+---
+
+<div class="ar-empty" role="status">
+  <p class="ar-empty-title">{title}</p>
+  <p class="ar-empty-body">{body}</p>
+  {detail && <p class="ar-empty-detail">{detail}</p>}
+</div>

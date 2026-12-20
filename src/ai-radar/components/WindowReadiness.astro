@@ -1,0 +1,38 @@
+---
+// 历史窗口就绪度：7/30/90 天窗口需要多少历史、当前有多少。
+// 用原生 <progress>，无内联样式、无脚本。
+import { fmtNum, windowReadiness } from '../lib/report-model.mjs';
+
+interface Props {
+  metrics: any;
+}
+
+const { metrics } = Astro.props;
+const rows = windowReadiness(metrics);
+const dMetrics = Object.values(metrics?.modules?.D?.metrics ?? {}) as any[];
+const dInsufficient = dMetrics.filter((m) => m && typeof m === 'object' && m.sufficiency && m.sufficiency !== 'ok').length;
+---
+
+<ol class="ar-windows">
+  {
+    rows.map((r) => (
+      <li class="ar-window">
+        <p class="ar-window-head">
+          <strong>{r.label}窗口</strong>
+          <span class={r.ready ? 'ar-window-ok' : 'ar-window-wait'}>
+            {r.ready ? '已就绪' : `还需 ${fmtNum(r.remaining, 2)} 天`}
+          </span>
+        </p>
+        <progress class="ar-progress" max="100" value={r.pct}>
+          {fmtNum(r.pct)}%
+        </progress>
+        <p class="ar-window-sub">
+          已有历史 {fmtNum(r.have, 2)} 天 / 需要 {r.need} 天（{fmtNum(r.pct)}%）
+        </p>
+      </li>
+    ))
+  }
+</ol>
+<p class="ar-small">
+  D 模块共 {dMetrics.length} 个趋势指标，其中 {dInsufficient} 个因历史不足标记「无法判断」；不补 0、不外推。
+</p>

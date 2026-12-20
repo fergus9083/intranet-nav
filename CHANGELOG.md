@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 Version numbers are confirmed at release time (S9).
 版本号在发布时（S9）确认。
 
+## [Unreleased]
+
+### Added / 新增
+- AI 格局雷达展示框架（`src/ai-radar/`）：首页「本期 AI 行业洞察」摘要模块与 `/ai-insights/report/` 行业洞察页（五问速答、四类构建期静态 SVG 图表与数据说明、八部分结构化报告、口径与阈值来源）；严格 CSP：零内联、零外链、无客户端脚本。
+- 纯渲染模型 `src/ai-radar/lib/report-model.mjs`（报告/指标 → 视图数据；缺失字段一律「无法判断」，不补 0、不外推）与数据加载 `src/ai-radar/lib/radar-data.mjs`（数据缺失时返回 null，页面用 EmptyState 兜底），均带 `node --test` 单测。
+
+### Notes / 说明
+- 数据文件 `src/ai-radar/data/{report,metrics}.json` 不入库；构建前由上游私有层导出后放入，缺失时页面显示「本期暂无数据」，构建照常通过。刷新方式见 `src/ai-radar/README.md`。
+
 ## [0.5.1] - 2026-12-18
 
 ### Fixed / 修复（线上 v0.5.0 严重视觉缺陷返修）
