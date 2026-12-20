@@ -1,9 +1,9 @@
 # Data model / 数据模型
 
 > **Type / 类型**: reference（字典式、精确）. **Readers / 读者**: contributors and operators who add tools or touch the nginx data aliases.
-> One line: the base owns one TypeScript model (`Tool`) and exposes four read-only data aliases; the tool JSON schemas are owned by the tools, not by this repository.
+> One line: the base owns one TypeScript model (`Tool`) and exposes three read-only data aliases; the tool JSON schemas are owned by the tools, not by this repository.
 
-本文件是参考手册：基座自己的数据模型只有一个 `Tool`，另外列出 nginx 提供的四个只读数据入口。各工具 JSON 的字段由工具自己维护，本仓库不定义。
+本文件是参考手册：基座自己的数据模型只有一个 `Tool`，另外列出 nginx 提供的三个只读数据入口。各工具 JSON 的字段由工具自己维护，本仓库不定义。
 
 ## 1. `Tool`（入口页工具卡）
 
@@ -21,18 +21,17 @@
 
 ## 2. 只读数据入口（nginx alias）
 
-配置源：`deploy/nginx/intranet-nav.conf`。四个 alias 各自带 deny 正则；路径必须在白名单内才返回 200。
+配置源：`deploy/nginx/intranet-nav.conf`。三个 alias 各自带 deny 正则；路径必须在白名单内才返回 200。
 
 | URL 前缀 | 服务器目录 | deny 正则（摘要） |
 | --- | --- | --- |
-| `/software-tracker/data/` | `/home/<user>/software-tracker/` | `config.json`、`.md`、`.conf`、`.py`、`.sh`、`.log` |
 | `/concert-tracker/data/` | `/home/<user>/concert-tracker/` | `.py`、`.md`、`.conf`、`监控执行日志`、`.sh`、`.log` |
 | `/go-quota/data/` | `/home/<user>/go-quota/` | `.py`、`.sh`、`.md`、`.conf`、`cron.log`、`key`、`config.json`、`.pyc`、`__pycache__` |
 | `/ai-radar/data/` | `/home/<user>/ai-radar/export/` | `config.json`、`.md`、`.conf`、`.py`、`.sh`、`.log`、`key`、`.pyc` |
 
-- 已知可读示例：`software-tracker/data/status.json`、`history.json`；`concert-tracker/data/status.json`、`history.json`、`artists.json`；`go-quota/data/status.json`、`history.json`、`usage.json`；`ai-radar/data/data.json`。
-- 已知被拒示例：`software-tracker/data/config.json`、`judge.py`；`go-quota/data/key`。
-- 实测（S7，2026-12-16）：上例 9 条接口 200，非接口文件 403/404。
+- 已知可读示例：`concert-tracker/data/status.json`、`history.json`、`artists.json`；`go-quota/data/status.json`、`history.json`、`usage.json`；`ai-radar/data/data.json`。
+- 已知被拒示例：`go-quota/data/key`。
+- 实测（S7，2026-12-16）：上例接口 200，非接口文件 403/404。
 - 各 JSON 的字段与语义由对应工具负责，本仓库不复制其 schema [VERIFY: 工具侧文档]。
 
 ## 3. 静态产物

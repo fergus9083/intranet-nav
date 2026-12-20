@@ -219,10 +219,9 @@ if (violations.length > 0) {
 // 与产物检查同属一条门禁：人不读 README 也会被这里拦下。
 const designViolations = [];
 
-// 第 3 条：tools.ts 是工具卡唯一数据源，六个 id/href 不得增删或改名。
+// 第 3 条：tools.ts 是工具卡唯一数据源，五个 id/href 不得增删或改名。
 const EXPECTED_TOOLS = [
   ['password-generator', '/password-generator/'],
-  ['software-tracker', '/software-tracker/'],
   ['birthday', '/birthday/'],
   ['concert-tracker', '/concert-tracker/'],
   ['go-quota', '/go-quota/'],
@@ -236,13 +235,13 @@ if (!existsSync(toolsFile)) {
   const pairs = [...src.matchAll(/id:\s*'([^']+)'[\s\S]*?href:\s*'([^']+)'/g)].map((m) => [m[1], m[2]]);
   if (pairs.length !== EXPECTED_TOOLS.length ||
       EXPECTED_TOOLS.some(([id, href], i) => pairs[i]?.[0] !== id || pairs[i]?.[1] !== href)) {
-    designViolations.push(`${toolsFile}: 六个工具卡 id/href 与 README §Design constraints 第 3 条不一致`);
+    designViolations.push(`${toolsFile}: 五个工具卡 id/href 与 README §Design constraints 第 3 条不一致`);
   }
 }
 
-// 第 9 条：software-tracker 保持旧侧现状，不迁移到新侧。
-for (const p of ['src/pages/software-tracker.astro', 'dist/software-tracker']) {
-  if (existsSync(p)) designViolations.push(`${p}: software-tracker 不重构/不迁移，禁止新增新侧页面`);
+// 第 9 条：software-tracker 已下线（用户决定），不得恢复页面、入口或新侧迁移。
+for (const p of ['software-tracker', 'src/pages/software-tracker.astro', 'dist/software-tracker']) {
+  if (existsSync(p)) designViolations.push(`${p}: software-tracker 已下线，禁止恢复旧页面或迁移到新侧`);
 }
 
 // 第 7 条：核心资源 gzip 合计 ≤ 200KB（vendor 目录不计入核心）。
@@ -262,4 +261,4 @@ if (designViolations.length > 0) {
 const html = files.filter((f) => extname(f).toLowerCase() === '.html').length;
 const css = files.filter((f) => extname(f).toLowerCase() === '.css').length;
 const js = files.filter((f) => JS_EXTS.has(extname(f).toLowerCase())).length;
-console.log(`check-dist: 干净（${files.length} 个文件，其中 ${html} 个 HTML、${css} 个 CSS、${js} 个 JS；无内联、无外链、JS 无网络；核心 gzip ${(coreBytes / 1024).toFixed(1)}KB ≤ 200KB；六 href 与 software-tracker 范围符合 README 规范）`);
+console.log(`check-dist: 干净（${files.length} 个文件，其中 ${html} 个 HTML、${css} 个 CSS、${js} 个 JS；无内联、无外链、JS 无网络；核心 gzip ${(coreBytes / 1024).toFixed(1)}KB ≤ 200KB；五 href 符合 README 规范）`);

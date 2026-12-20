@@ -16,7 +16,7 @@
 | 新侧 root | `/var/www/base`，由 `location = /`、`location ^~ /_astro/` 与 `location ^~ /password-generator/` 提供 |
 | 基座 CSP | `default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'` |
 | 旧路径豁免 | 仅 `/go-quota/` 保留 `style-src 'unsafe-inline'`；`script-src` 一律不放宽。`/concert-tracker/` 的历史豁免已按 S4/S7 收敛移除，`/password-generator/` 的例外已按 ADR 0005 / S7 移除，两路径均走 default 严格策略（S9/S8 同步） |
-| `/ai-radar/`、`/software-tracker/` | 不设例外，强制严格策略；上线前按第 2 节预演 |
+| `/ai-radar/` | 不设例外，强制严格策略；上线前按第 2 节预演 |
 | `/birthday/` | 不新增豁免；`onsubmit` 是既有缺陷，只在 report-only 中记录 |
 | `/_astro/` | `Cache-Control: public, max-age=31536000, immutable`（该 location 内重复了全套安全头，避免 `add_header` 继承丢失） |
 | HTTP:80 | 保持现状，**不新增盲跳 HTTPS**（HTTPS 在 8443 非 443）。S7 实测：80 直接 200 提供站点，不重定向；现状保留 |
@@ -30,7 +30,7 @@
 
 ## 2. report-only 预演（上线前）
 
-目的：在**不影响现网**的前提下，先观察 `/ai-radar/`、`/software-tracker/`（以及 `/birthday/`）在严格策略下会不会被拦截。report-only 策略不执行拦截，只把违规写进浏览器控制台。
+目的：在**不影响现网**的前提下，先观察 `/ai-radar/`（以及 `/birthday/`）在严格策略下会不会被拦截。report-only 策略不执行拦截，只把违规写进浏览器控制台。
 
 ### 2.1 临时补丁
 
@@ -41,7 +41,6 @@
 map $uri $csp_report_only {
     default "";
     ~^/ai-radar/         "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'";
-    ~^/software-tracker/ "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'";
 }
 ```
 
@@ -66,18 +65,17 @@ sudo nginx -t && sudo systemctl reload nginx
 在 tailnet 内的浏览器打开并操作：
 
 - `https://<server-hostname>:8443/ai-radar/`：列表、筛选、图表等主要交互；
-- `https://<server-hostname>:8443/software-tracker/`：列表、详情；
 - `https://<server-hostname>:8443/birthday/`：只观察、记录。
 
 打开 DevTools Console，筛选 `Content Security Policy` / `Refused to`，记录 `blockedURI`、`violatedDirective`、来源页面。没有 report endpoint，报告只存在于浏览器控制台；如需留档，把控制台文本贴进 S7 验收记录（不要建日志文件进仓库）。
 
 ### 2.4 判定
 
-- `/ai-radar/`、`/software-tracker/`：**无违规**才切强制；有违规先定位页面源码，修页面或补逐条豁免并在 ADR/验收记录里写明原因与迁移计划。
+- `/ai-radar/`：**无违规**才切强制；有违规先定位页面源码，修页面或补逐条豁免并在 ADR/验收记录里写明原因与迁移计划。
 - `/birthday/`：`onsubmit` 的内联事件处理器预计会被 `script-src` 拦截，这是**既有缺陷**，只记录，**不为它放宽 `script-src`**。
 - 预演结束后**删除** 2.1 的两段临时内容，确认文件与仓库配置源一致（或直接进入第 3 节覆盖安装）。
 
-S7 实测（2026-12-16）：`/ai-radar/`（7 个视图切换 + 刷新）与 `/software-tracker/`（打开详情）零违规；`/birthday/` 只打开页面、未提交表单，且由于上述盲区不能作为证据。采集通路用注入探针自检过（能记录 `info` 级违规），不是采集失效。
+S7 实测（2026-12-16）：`/ai-radar/`（7 个视图切换 + 刷新）零违规；`/birthday/` 只打开页面、未提交表单，且由于上述盲区不能作为证据。采集通路用注入探针自检过（能记录 `info` 级违规），不是采集失效。
 
 ---
 

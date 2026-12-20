@@ -578,17 +578,14 @@ expect_deny_block() { # location
   fi
 }
 
-expect_exact_allowed /software-tracker/data/ "/home/<user>/software-tracker/" status.json history.json
 expect_exact_allowed /concert-tracker/data/ "/home/<user>/concert-tracker/" status.json history.json artists.json
 expect_exact_allowed /go-quota/data/ "/home/<user>/go-quota/" status.json history.json usage.json
 expect_exact_allowed /ai-radar/data/ "/home/<user>/ai-radar/export/" data.json
 
-expect_not_allowed /software-tracker/data/ judge.py check.sh cron.log config.json notes.md site.conf
 expect_not_allowed /concert-tracker/data/ backup.sh backup.log commit.py README.md app.conf 监控执行日志
 expect_not_allowed /go-quota/data/ __pycache__/collect.cpython-314.pyc collect.py deploy.sh cron.log key config.json
 expect_not_allowed /ai-radar/data/ config.json README.md app.conf collect.py run.sh cron.log key cache.pyc
 
-expect_deny_block /software-tracker/data/
 expect_deny_block /concert-tracker/data/
 expect_deny_block /go-quota/data/
 expect_deny_block /ai-radar/data/

@@ -28,8 +28,8 @@ npm ci && npm run build && npm run check:dist && npm test
 
 Serve `dist/` from any static web server. Deployment and rollback steps are in [`docs/operations.md`](docs/operations.md). / 把 `dist/` 交给任意静态 web 服务即可；部署与回滚见 `docs/operations.md`。
 
-Screenshots show an example deployment under a neutral demo brand (`Homebase`). This is a starter template: the six tool cards are sample entries; use your own brand and tool data.
-截图展示的是采用中性演示品牌（`Homebase`）的示例部署。这是起始模板，六张工具卡是示例条目；换成你自己的品牌与工具数据即可。
+Screenshots show an example deployment under a neutral demo brand (`Homebase`). This is a starter template: the five tool cards are sample entries; use your own brand and tool data.
+截图展示的是采用中性演示品牌（`Homebase`）的示例部署。这是起始模板，五张工具卡是示例条目；换成你自己的品牌与工具数据即可。
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue) ![Node ≥ 22.23.4](https://img.shields.io/badge/node-%E2%89%A5%2022.23.4-green)
 
@@ -48,13 +48,13 @@ Screenshots show an example deployment under a neutral demo brand (`Homebase`). 
 
 1. **Stack / 技术栈**：Astro static MPA with plain CSS/TS; system font stack, no font files; no UI library, Tailwind, Preact, CDN or telemetry. / Astro 静态 MPA + 原生 CSS/TS；系统字体栈、零字体文件；不引入 UI 库、Tailwind、Preact、CDN、遥测。
 2. **CSS & CSP / 样式与 CSP**：Same-origin external CSS; zero inline `<style>` / `style=` / `on*=`; strict CSP, no `unsafe-inline` / `unsafe-eval`. `npm run check:dist` gates the build output. / 同源外链 CSS；零内联 `<style>` / `style=` / `on*=`；严格 CSP，不放宽 `unsafe-inline` / `unsafe-eval`；`npm run check:dist` 门禁检查构建产物。
-3. **Navigation data / 导航数据**：`src/data/tools.ts` is the single source for tool cards; `href` is a same-origin absolute path and the six entries stay fixed. / `src/data/tools.ts` 是工具卡的唯一数据源，`href` 为同源绝对路径，六个条目保持不变。见 [`docs/standards/base/tool-metadata.md`](docs/standards/base/tool-metadata.md)。
+3. **Navigation data / 导航数据**：`src/data/tools.ts` is the single source for tool cards; `href` is a same-origin absolute path and the five entries stay fixed. / `src/data/tools.ts` 是工具卡的唯一数据源，`href` 为同源绝对路径，五个条目保持不变。见 [`docs/standards/base/tool-metadata.md`](docs/standards/base/tool-metadata.md)。
 4. **Data handling / 数据处理**：Input is not persisted and makes no outbound request; no secret, token, real hostname or personal path enters the repository. / 输入不持久化、不发外部网络请求；密钥、token、真实主机名、个人路径不入库。
 5. **Visual baseline / 视觉基线**：The entry page's Precision Raster is the baseline (near-black dot grid, hard-edged instrument panels, monospace labels, one lime accent). Sub-pages only make **scoped token deltas** — no global `:root` edit, no weaker contrast/CSP/gzip, no new dependency or external asset; color changes need screenshot confirmation. / 入口页「精密光栅」是基线（近黑点阵网格、硬边仪器面板、等宽标签、单一柠檬绿强调）；子页只做**作用域内令牌微差**——不改全局 `:root`、不削弱对比度/CSP/gzip、不新增依赖或外链；改色须截图确认。见 [`docs/standards/base/scoped-token-delta.md`](docs/standards/base/scoped-token-delta.md) 与 [`docs/standards/base/pointer-effects.md`](docs/standards/base/pointer-effects.md)。
 6. **Accessibility / 可访问性**：WCAG 2.1 AA; body and muted ≥ 4.5:1, visible focus ring; 375 px single column, no horizontal scroll, ≥ 44 px touch targets; `prefers-reduced-motion` and touch degrade to a static grid. / WCAG 2.1 AA；正文与 muted ≥ 4.5:1，焦点环可见；375px 单列、无横向滚动、触控目标 ≥44px；`prefers-reduced-motion` 与触屏下降级为静态网格。
 7. **Performance / 性能**：Core assets gzip ≤ 200 KB; Lighthouse mobile performance ≥ 90. / 核心资源 gzip ≤ 200KB；Lighthouse 移动性能 ≥ 90。
 8. **Deployment / 部署**：New and old sides are physically separate; the legacy `assets/css/base.css` and the 1.0 directory stay untouched; a new page needs its own nginx `location` and strict CSP. / 新旧两侧物理分离；旧 `assets/css/base.css` 与旧 1.0 目录不动；新增页面需自己的 nginx `location`，走严格 CSP。见 [`deploy/DEPLOY.md`](deploy/DEPLOY.md)。
-9. **Scope / 范围**：`software-tracker` stays as-is — no refactor, no migration. / `software-tracker`（软件追踪）保持现状、不重构、不迁移。
+9. **Scope / 范围**：`software-tracker` is decommissioned (user decision) — no page, entry, data alias or scheduled task may be restored. / `software-tracker`（软件追踪）已下线（用户决定）——不得恢复页面、入口、数据接口或定时任务。
 
 **English.** Rules 2, 3, 4 and 7 are machine-checkable and enforced by `npm run check:dist`, `npm test`, `bash scripts/check-secrets.sh` and CI. A local pre-commit hook runs build, gate, tests and the secret scan (`git config core.hooksPath .githooks`; disable with `git config --unset core.hooksPath`); `CONTRIBUTING.md` repeats the checklist.
 **中文.** 第 2、3、4、7 条可机器核查，由 `npm run check:dist`、`npm test`、`bash scripts/check-secrets.sh` 与 CI 强制执行。本地提交前门禁会自动跑构建、门禁、测试与密钥扫描（`git config core.hooksPath .githooks`；关闭用 `git config --unset core.hooksPath`）；`CONTRIBUTING.md` 也列出该清单。
@@ -88,8 +88,8 @@ Screenshots show an example deployment under a neutral demo brand (`Homebase`). 
 - **Works on a phone and a keyboard / 手机与键盘可用**：375 px single column, no horizontal scroll, ≥ 44 px card targets, visible focus rings. The entry page scores Lighthouse mobile **100 performance / 100 accessibility**; the concert tracker scores **94 / 100**. 375px 单列、无横向滚动、触控目标 ≥44px、焦点环可见。入口页 Lighthouse 移动端 performance 100 / accessibility 100；演唱会行程页 94 / 100。
 
 > [!NOTE]
-> Only three pages are built here: the entry page, `/password-generator/` and `/concert-tracker/`. The six cards in `src/data/tools.ts` are starter entries — the other four point to tools you deploy yourself; replace them with your own. Screenshots show an example deployment with a neutral demo brand (`Homebase`) and demo data (`example.site`); no real accounts or internal-only wording appear.
-> 本仓库只构建三个页面：入口页、`/password-generator/` 与 `/concert-tracker/`。`src/data/tools.ts` 的六张卡是示例条目，其余四张指向你自己部署的工具；替换成你自己的即可。截图为示例部署，采用中性演示品牌（`Homebase`）与演示数据（`example.site`），不含真实账号或内网专属字样。
+> Only three pages are built here: the entry page, `/password-generator/` and `/concert-tracker/`. The five cards in `src/data/tools.ts` are starter entries — the other three point to tools you deploy yourself; replace them with your own. Screenshots show an example deployment with a neutral demo brand (`Homebase`) and demo data (`example.site`); no real accounts or internal-only wording appear.
+> 本仓库只构建三个页面：入口页、`/password-generator/` 与 `/concert-tracker/`。`src/data/tools.ts` 的五张卡是示例条目，其余三张指向你自己部署的工具；替换成你自己的即可。截图为示例部署，采用中性演示品牌（`Homebase`）与演示数据（`example.site`），不含真实账号或内网专属字样。
 
 ---
 
@@ -127,7 +127,7 @@ Screenshots are real renders of the built page from the local preview (no real t
 
 ## Accessibility / 可访问性
 
-- **Keyboard / 键盘**：Tab reaches the six cards in data order; `:focus-visible` draws a 2 px lime ring with 3 px offset; there is no `outline: none` anywhere. Tab 依次到达六张卡，焦点环 2px 柠檬绿、偏移 3px，全局没有 `outline: none`。
+- **Keyboard / 键盘**：Tab reaches the five cards in data order; `:focus-visible` draws a 2 px lime ring with 3 px offset; there is no `outline: none` anywhere. Tab 依次到达五张卡，焦点环 2px 柠檬绿、偏移 3px，全局没有 `outline: none`。
 - **Contrast / 对比度**：body text **18.50:1**, muted text **5.96:1** on the background and **5.79:1** on panels (meets WCAG AA; 7:1 is an internal goal, not an AA requirement), accent **17.72:1**. The focus ring is non-text, 17.72:1 (needs ≥ 3:1). 焦点环为非文本，17.72:1（需 ≥3:1）。正文 18.50:1，muted 5.96 / 5.79:1（过 AA；7:1 是内部目标，非 AA 要求），强调色 17.72:1。
 - **Motion / 动效**：`prefers-reduced-motion: reduce` removes every pointer layer and card transition. 减少动效时关闭全部指针特效层与卡片过渡。
 - **Touch / 触屏**：375 px single column, no horizontal scroll, ≥ 44 px card targets, no sticky hover. 375px 单列、无横向滚动、触控目标 ≥44px、无粘滞 hover。

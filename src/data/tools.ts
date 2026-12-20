@@ -17,12 +17,6 @@ export const tools: Tool[] = [
     href: '/password-generator/',
   },
   {
-    id: 'software-tracker',
-    title: '软件追踪',
-    desc: '追踪软件版本与发布状态，稳定版推送到手机。',
-    href: '/software-tracker/',
-  },
-  {
     id: 'birthday',
     title: '生日提醒',
     desc: '记录亲友生日，按天推送提醒，支持演练。',
