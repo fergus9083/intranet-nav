@@ -2,11 +2,18 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ToolGrid from '../components/ToolGrid.astro';
 import PointerOverlay from '../components/PointerOverlay.astro';
+import HomeRadarSummary from '../ai-radar/components/HomeRadarSummary.astro';
+import '../ai-radar/styles/ai-radar.css';
+import { loadRadarData } from '../ai-radar/lib/radar-data.mjs';
 import { tools } from '../data/tools';
+
+// 数据由导出脚本写入 src/ai-radar/data/（不入库）；缺失时摘要显示诚实空状态。
+const { report, metrics } = loadRadarData();
 ---
 
-<BaseLayout title="内网导航 · 工具入口" description="内网自用的五工具入口页。">
+<BaseLayout title="内网导航 · 工具入口" description="内网自用的工具入口页，含本期 AI 行业洞察摘要。">
   <PointerOverlay slot="overlay" />
+  <HomeRadarSummary report={report} metrics={metrics} />
   <section class="tools" aria-labelledby="tools-title">
     <h2 class="section-title" id="tools-title">我的工具</h2>
     <p class="section-lead">选择一个工具开始使用。</p>

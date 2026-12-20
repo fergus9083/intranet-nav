@@ -1,0 +1,94 @@
+---
+// 同能力档价格带：每个 II 5 分档的最低混合价（点）与中位混合价（线）。
+// 样本不足的档位不画价格，直接标「无法判断」。
+import DataNote from '../DataNote.astro';
+import { fmtFixed, maxOf, scaleLinear } from '../../lib/report-model.mjs';
+
+interface Band {
+  band: string;
+  n: number;
+  min: number | null;
+  median: number | null;
+  cheapest: string;
+  reason: string;
+  ok: boolean;
+}
+
+interface Props {
+  bands: Band[];
+  id: string;
+  width?: number;
+}
+
+const { bands, id, width = 680 } = Astro.props;
+const labelW = 92;
+const valueW = 190;
+const barW = Math.max(80, width - labelW - valueW);
+const rowH = 28;
+const top = 10;
+const axisH = 26;
+const height = top + bands.length * rowH + axisH;
+const domainMax = Math.max(1, Math.ceil(maxOf(bands.filter((b) => b.ok).map((b) => b.median), 1)));
+const x = scaleLinear(0, domainMax, 0, barW);
+const tickCount = 4;
+const ticks = Array.from({ length: tickCount + 1 }, (_, i) => (domainMax / tickCount) * i);
+---
+
+<figure class="ar-figure">
+  <div class="ar-chart-scroll" tabindex="0" role="group" aria-label="同能力档价格带图：小屏可横向滚动">
+  <svg
+    class="ar-chart"
+    viewBox={`0 0 ${width} ${height}`}
+    role="img"
+    aria-labelledby={`${id}-title ${id}-desc`}
+    preserveAspectRatio="xMidYMid meet"
+  >
+    <title id={`${id}-title`}>同能力档价格带：各 II 档位的最低与中位混合价</title>
+    <desc id={`${id}-desc`}>
+      每行是一个宽度 5 分的智能指数档位。有足够样本时，圆点为该档最低混合价，横线延伸到中位混合价；样本不足 3 个时标为无法判断。
+    </desc>
+    {
+      ticks.map((t) => (
+        <g>
+          <line class="ar-grid" x1={labelW + x(t)} y1={top} x2={labelW + x(t)} y2={top + bands.length * rowH} />
+          <text class="ar-axis" x={labelW + x(t)} y={height - 8} text-anchor="middle">
+            {fmtFixed(t, 2)}
+          </text>
+        </g>
+      ))
+    }
+    {
+      bands.map((b, i) => {
+        const y = top + i * rowH + rowH / 2;
+        return (
+          <g>
+            <text class="ar-label" x="0" y={y + 4}>
+              {b.band}
+            </text>
+            {b.ok ? (
+              <g>
+                <line class="ar-band-line" x1={labelW + x(b.min)} y1={y} x2={labelW + x(b.median)} y2={y} />
+                <circle class="ar-dot" cx={labelW + x(b.min)} cy={y} r="4" />
+                <circle class="ar-dot-muted" cx={labelW + x(b.median)} cy={y} r="3" />
+                <text class="ar-value" x={labelW + barW + 10} y={y + 4}>
+                  {`最低 ${fmtFixed(b.min, 2)} · 中位 ${fmtFixed(b.median, 2)} · n=${b.n}`}
+                </text>
+              </g>
+            ) : (
+              <text class="ar-value-muted" x={labelW} y={y + 4}>
+                {`无法判断（n=${b.n}，${b.reason || '样本不足'}）`}
+              </text>
+            )}
+          </g>
+        );
+      })
+    }
+  </svg>
+  </div>
+  <figcaption>同能力档价格带：能力相近时，价格差多少。</figcaption>
+  <DataNote
+    meaning="每一行是一个 II 5 分档位。横轴为混合价（USD / 1M）。圆点是该档最低价，横线右端是中位价：线越长，同档内价格越分散。"
+    method="按 II 每 5 分一档；同档样本少于 3 个记「无法判断」，不给最低/中位。混合价 = (3×输入价 + 1×输出价) / 4（项目 3:1 口径，非 AA 官方）。"
+    source="AI 雷达权威库本期快照的结构化指标 C.same_capability_bands（Artificial Analysis 公开数据）。"
+  />
+</figure>

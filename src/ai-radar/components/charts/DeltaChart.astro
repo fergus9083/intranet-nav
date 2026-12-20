@@ -1,0 +1,79 @@
+---
+// 能力变化（II 增量）：以 0 为中轴的正负条形图。
+// 本期真实数据全部为 0 时，图会如实显示「零位移」，不夸大。
+import DataNote from '../DataNote.astro';
+import { fmtNum, maxOf, scaleLinear, truncate } from '../../lib/report-model.mjs';
+
+interface Row {
+  name: string;
+  delta: number | null;
+}
+
+interface Props {
+  rows: Row[];
+  id: string;
+  width?: number;
+}
+
+const { rows, id, width = 680 } = Astro.props;
+const labelW = 170;
+const valueW = 96;
+const barW = Math.max(80, width - labelW - valueW);
+const rowH = 30;
+const top = 10;
+const axisH = 26;
+const height = top + rows.length * rowH + axisH;
+const maxAbs = Math.max(1, maxOf(rows.map((r) => Math.abs(r.delta ?? 0)), 1));
+const x = scaleLinear(-maxAbs, maxAbs, 0, barW);
+const zero = x(0);
+---
+
+<figure class="ar-figure">
+  <div class="ar-chart-scroll" tabindex="0" role="group" aria-label="能力变化图：小屏可横向滚动">
+  <svg
+    class="ar-chart"
+    viewBox={`0 0 ${width} ${height}`}
+    role="img"
+    aria-labelledby={`${id}-title ${id}-desc`}
+    preserveAspectRatio="xMidYMid meet"
+  >
+    <title id={`${id}-title`}>能力变化：同模型本期与上期 II 增量</title>
+    <desc id={`${id}-desc`}>
+      以 0 为中轴的正负条形图。向右为正增量（能力提升），向左为负增量。本期所有可比模型的增量均为 0，因此没有可见条形。
+    </desc>
+    <line class="ar-zero" x1={labelW + zero} y1={top} x2={labelW + zero} y2={top + rows.length * rowH} />
+    {
+      rows.map((r, i) => {
+        const y = top + i * rowH + rowH / 2;
+        const d = r.delta ?? 0;
+        const px = x(d);
+        return (
+          <g>
+            <text class="ar-label" x="0" y={y + 4}>
+              {truncate(r.name, 18)}
+            </text>
+            <rect
+              class="ar-bar-delta"
+              x={Math.min(zero, px)}
+              y={y - 6}
+              width={Math.abs(px - zero)}
+              height="12"
+              rx="2"
+            />
+            <circle class="ar-dot" cx={labelW + zero} cy={y} r="2.5" />
+            <text class="ar-value" x={labelW + barW + 10} y={y + 4}>
+              {`Δ ${fmtNum(d)}`}
+            </text>
+          </g>
+        );
+      })
+    }
+  </svg>
+  </div>
+  <figcaption>能力变化：本期同模型 II 增量（正=提升，负=下降）。</figcaption>
+  <DataNote
+    meaning="中轴为 0。向右的条表示该模型本期 II 上升，向左表示下降；没有条＝没有变化。"
+    method="同模型本期与上期 II 相减，II 版本一致才比较；排名变化不等于能力变化（他人进出也会改变名次）。"
+    source="AI 雷达权威库本期与上期快照的结构化指标 B.period_delta / B.absolute_vs_speed。"
+  />
+</figure>

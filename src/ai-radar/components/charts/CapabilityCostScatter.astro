@@ -1,0 +1,174 @@
+---
+// 性能与成本关系：x=混合价（对数轴，USD/1M），y=智能指数 II。
+// 纯构建期 SVG；点带原生 <title>，另附可展开的数据表。
+import DataNote from '../DataNote.astro';
+import {
+  fmtFixed,
+  fmtNum,
+  maxOf,
+  minOf,
+  scaleLinear,
+  scaleLog,
+  truncate,
+} from '../../lib/report-model.mjs';
+
+interface Point {
+  name: string;
+  creator: string;
+  ii: number;
+  blend: number;
+  cpp: number | null;
+}
+
+interface Props {
+  points: Point[];
+  id: string;
+  width?: number;
+  height?: number;
+}
+
+const { points, id, width = 680, height = 400 } = Astro.props;
+const margin = { l: 46, r: 150, t: 18, b: 46 };
+const iw = width - margin.l - margin.r;
+const ih = height - margin.t - margin.b;
+
+const xMin = Math.max(0.05, Math.floor(minOf(points.map((p) => p.blend), 0.1) * 10) / 10);
+const xMax = Math.max(xMin * 2, Math.ceil(maxOf(points.map((p) => p.blend), 10)));
+const yMax = Math.max(10, Math.ceil(maxOf(points.map((p) => p.ii), 10) / 10) * 10);
+
+const x = scaleLog(xMin, xMax, 0, iw);
+const y = scaleLinear(0, yMax, ih, 0);
+
+const xTicks = [0.1, 0.3, 1, 3, 10, 30].filter((t) => t >= xMin && t <= xMax);
+const yTicks: number[] = [];
+for (let t = 0; t <= yMax; t += 20) yTicks.push(t);
+
+// 只标注信息量最高的点：II 前 3 + 价格最低 2；按 y 做简单避让。
+const byIi = [...points].sort((a, b) => b.ii - a.ii).slice(0, 3);
+const byCost = [...points].sort((a, b) => a.blend - b.blend).slice(0, 2);
+const wanted = new Map<string, Point>();
+for (const p of [...byIi, ...byCost]) if (!wanted.has(p.name)) wanted.set(p.name, p);
+const labels: Array<Point & { px: number; py: number }> = [];
+const usedY: number[] = [];
+for (const p of [...wanted.values()].sort((a, b) => b.ii - a.ii)) {
+  const py = y(p.ii);
+  if (usedY.some((u) => Math.abs(u - py) < 14)) continue;
+  usedY.push(py);
+  labels.push({ ...p, px: x(p.blend), py });
+}
+
+const tableTop = [...points].sort((a, b) => b.ii - a.ii).slice(0, 10);
+---
+
+<figure class="ar-figure">
+  <div class="ar-chart-scroll" tabindex="0" role="group" aria-label="性能与成本散点图：小屏可横向滚动">
+  <svg
+    class="ar-chart"
+    viewBox={`0 0 ${width} ${height}`}
+    role="img"
+    aria-labelledby={`${id}-title ${id}-desc`}
+    preserveAspectRatio="xMidYMid meet"
+  >
+    <title id={`${id}-title`}>性能与成本关系：智能指数 II 对混合价</title>
+    <desc id={`${id}-desc`}>
+      散点图。横轴为混合价（USD / 1M tokens，对数轴），纵轴为智能指数 II。每个点是一款同时有 II 与价格的模型。左上角代表「更强且更便宜」。
+    </desc>
+
+    {
+      yTicks.map((t) => (
+        <g>
+          <line
+            class="ar-grid"
+            x1={margin.l}
+            y1={y(t)}
+            x2={margin.l + iw}
+            y2={y(t)}
+          />
+          <text class="ar-axis" x={margin.l - 8} y={y(t) + 4} text-anchor="end">
+            {t}
+          </text>
+        </g>
+      ))
+    }
+    {
+      xTicks.map((t) => (
+        <g>
+          <line
+            class="ar-grid"
+            x1={margin.l + x(t)}
+            y1={margin.t}
+            x2={margin.l + x(t)}
+            y2={margin.t + ih}
+          />
+          <text class="ar-axis" x={margin.l + x(t)} y={margin.t + ih + 20} text-anchor="middle">
+            {t}
+          </text>
+        </g>
+      ))
+    }
+
+    <text class="ar-axis-name" x={margin.l + iw / 2} y={height - 6} text-anchor="middle">
+      混合价 USD / 1M tokens（对数轴）
+    </text>
+    <text
+      class="ar-axis-name"
+      x="12"
+      y={margin.t + ih / 2}
+      text-anchor="middle"
+      transform={`rotate(-90 12 ${margin.t + ih / 2})`}
+    >
+      智能指数 II
+    </text>
+
+    {
+      points.map((p) => (
+        <circle class="ar-dot" cx={margin.l + x(p.blend)} cy={margin.t + y(p.ii)} r="4">
+          <title>{`${p.name}（${p.creator}）：II ${fmtNum(p.ii)}，混合价 ${fmtFixed(p.blend, 2)}，单位智力成本 ${fmtFixed(p.cpp, 4)}`}</title>
+        </circle>
+      ))
+    }
+    {
+      labels.map((p) => (
+        <g>
+          <circle class="ar-dot-hl" cx={margin.l + p.px} cy={margin.t + p.py} r="6" />
+          <text class="ar-label" x={margin.l + p.px + 10} y={margin.t + p.py + 4}>
+            {truncate(p.name, 22)}
+          </text>
+        </g>
+      ))
+    }
+  </svg>
+  </div>
+  <figcaption>性能与成本散点：越靠左上，能力越强且价格越低。</figcaption>
+
+  <details class="ar-table-fold">
+    <summary>展开数据表（按 II 前 10）</summary>
+    <div class="ar-table-wrap">
+      <table class="ar-table">
+        <caption>同快照、同时有 II 与混合价的模型（前 10，按 II 降序）</caption>
+        <thead>
+          <tr><th scope="col">模型</th><th scope="col">厂商</th><th scope="col">II</th><th scope="col">混合价</th><th scope="col">单位智力成本</th></tr>
+        </thead>
+        <tbody>
+          {
+            tableTop.map((p) => (
+              <tr>
+                <th scope="row">{p.name}</th>
+                <td>{p.creator}</td>
+                <td>{fmtNum(p.ii)}</td>
+                <td>{fmtFixed(p.blend, 2)}</td>
+                <td>{fmtFixed(p.cpp, 4)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <DataNote
+    meaning="每个点是一款模型：横轴是混合价（越低越便宜），纵轴是智能指数 II（越高越强）。左上区域＝更强且更便宜，右下＝更弱且更贵。"
+    method="混合价 = (3×输入价 + 1×输出价) / 4（项目固定 3:1 口径，非 AA 官方）；对数横轴只为让低价区可读。仅 II>0 且混合价>0 的模型入图。"
+    source="AI 雷达权威库本期快照的结构化指标 C.cost_per_intelligence（Artificial Analysis 公开数据，USD / 1M tokens）。"
+  />
+</figure>

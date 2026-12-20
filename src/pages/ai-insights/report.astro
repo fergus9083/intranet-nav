@@ -1,0 +1,294 @@
+---
+// AI 格局雷达 · 行业洞察页：五问速答、六类图表、八部分完整报告与数据口径。
+// 全部为构建期静态渲染：无客户端脚本、无外链、无内联样式。
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ReportSection from '../../ai-radar/components/ReportSection.astro';
+import WindowReadiness from '../../ai-radar/components/WindowReadiness.astro';
+import EmptyState from '../../ai-radar/components/EmptyState.astro';
+import DataNote from '../../ai-radar/components/DataNote.astro';
+import VendorBarChart from '../../ai-radar/components/charts/VendorBarChart.astro';
+import CapabilityCostScatter from '../../ai-radar/components/charts/CapabilityCostScatter.astro';
+import PriceBandChart from '../../ai-radar/components/charts/PriceBandChart.astro';
+import DeltaChart from '../../ai-radar/components/charts/DeltaChart.astro';
+import '../../ai-radar/styles/ai-radar.css';
+import { loadRadarData } from '../../ai-radar/lib/radar-data.mjs';
+import {
+  answers,
+  fmtFixed,
+  fmtNum,
+  landscapeImpact,
+  latestMeta,
+  newModels,
+  periodDelta,
+  priceBands,
+  priceDrops,
+  rankMovement,
+  reportSections,
+  scatterPoints,
+  speedTop,
+  vendorRows,
+} from '../../ai-radar/lib/report-model.mjs';
+
+// 数据由导出脚本写入 src/ai-radar/data/（不入库）；缺失时页面显示诚实空状态。
+const { report, metrics } = loadRadarData();
+const hasData = Boolean(report && metrics);
+
+const meta = latestMeta(report, metrics);
+const sections = reportSections(report);
+const answerRows = answers(report, metrics);
+const vendors = vendorRows(metrics, 8);
+const points = scatterPoints(metrics);
+const bands = priceBands(metrics);
+const speed = speedTop(metrics, 5);
+const rank = rankMovement(metrics);
+const drops = priceDrops(metrics);
+const fresh = newModels(metrics);
+const impact = landscapeImpact(metrics);
+const delta = periodDelta(metrics);
+const caveats = Array.isArray(metrics?.caveats) ? metrics.caveats : [];
+const thresholds = metrics?.thresholds ?? {};
+const topMoves = Array.isArray(rank?.top_moves) ? rank.top_moves : [];
+---
+
+<BaseLayout
+  title="行业洞察 · AI 格局雷达"
+  description="AI 格局雷达的行业洞察页：本期核心结论、五问速答、竞争格局与价格图表、完整八部分报告与数据口径。构建期静态快照，只读、无外部请求。"
+>
+  <div class="ar-page">
+    {
+      !hasData && (
+        <EmptyState
+          title="本期暂无数据"
+          body="本页由构建期的结构化报告与指标渲染；当前仓库不含数据文件，因此没有可展示的结论、图表或报告。"
+          detail="把上游导出的 report.json 与 metrics.json 放入 src/ai-radar/data/ 后重新构建。刷新方式见 src/ai-radar/README.md。"
+        />
+      )
+    }
+    {hasData && (
+    <>
+    <header class="ar-page-head">
+      <p class="ar-eyebrow">AI 格局雷达 // 行业洞察</p>
+      <h1 class="ar-page-title">行业洞察<span class="ar-page-period">.</span></h1>
+      <p class="ar-page-sub">
+        本期核心结论、五问速答、竞争格局与价格图表、完整八部分报告。所有数字来自结构化指标，
+        缺失或历史不足时明确标注「无法判断」，不补 0、不外推。
+      </p>
+      <dl class="ar-meta">
+        <dt>最近更新</dt><dd>{meta.capturedAt}</dd>
+        <dt>指标计算</dt><dd>{meta.computedAt}</dd>
+        <dt>报告生成</dt><dd>{meta.generatedAt}</dd>
+        <dt>快照版本</dt><dd>{meta.snapshotVersion}</dd>
+        <dt>历史跨度</dt><dd>{fmtNum(meta.historySpanDays, 2)} 天</dd>
+        <dt>II 覆盖率</dt><dd>{fmtNum(meta.coveragePct)}%（{meta.scoredModels ?? '?'} / {meta.modelCount ?? '?'} 款模型）</dd>
+        <dt>II 版本</dt><dd>{meta.iiVersion}</dd>
+        <dt>充分性</dt><dd>{meta.sufficiency}</dd>
+        <dt>数据来源</dt><dd>{meta.dataSource}</dd>
+      </dl>
+      <p class="ar-page-links">
+        <a href="/">← 返回导航首页</a>
+        <a href="/ai-radar/">AI 雷达看板（快照 / diff）→</a>
+      </p>
+    </header>
+
+    <nav class="ar-toc" aria-label="本页目录">
+      <ol>
+        <li><a href="#quick-answers">五问速答</a></li>
+        <li><a href="#charts">图表与数据说明</a></li>
+        <li><a href="#report">八部分完整报告</a></li>
+        <li><a href="#provenance">口径、阈值与来源</a></li>
+      </ol>
+    </nav>
+
+    <section class="ar-section" id="quick-answers" aria-labelledby="quick-answers-title">
+      <header class="ar-section-head">
+        <span class="ar-section-index" aria-hidden="true">00</span>
+        <h2 id="quick-answers-title">五问速答</h2>
+      </header>
+      <ul class="ar-answers ar-answers-page">
+        {
+          answerRows.map((a) => (
+            <li class="ar-answer" data-tone={a.tone}>
+              <p class="ar-answer-q">{a.q}</p>
+              <p class="ar-answer-a">{a.answer}</p>
+              {a.evidence && <p class="ar-answer-ev">{a.evidence}</p>}
+              <p class="ar-answer-src"><code>{a.source}</code></p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="ar-small">速答只做摘要；每条结论的完整论证与溯源见下方八部分报告。</p>
+    </section>
+
+    <section class="ar-section" id="charts" aria-labelledby="charts-title">
+      <header class="ar-section-head">
+        <span class="ar-section-index" aria-hidden="true">01</span>
+        <h2 id="charts-title">图表与数据说明</h2>
+      </header>
+      <p class="ar-section-lead">
+        只画有分析价值的图：竞争格局、性能与成本、同档价格、历史窗口、能力变化。每张图下方给出曲线含义、统计口径与数据来源；
+        数据为空时如实说明，不用假数据填图。
+      </p>
+      <p class="ar-scroll-hint">小屏提示：图表可左右滑动查看，文字保持可读。</p>
+
+      <div class="ar-chart-grid">
+        <VendorBarChart rows={vendors} id="chart-vendor" />
+
+        <CapabilityCostScatter points={points} id="chart-scatter" />
+
+        <PriceBandChart bands={bands} id="chart-bands" />
+
+        <section class="ar-figure" aria-labelledby="chart-window-title">
+          <h3 class="ar-figure-title" id="chart-window-title">历史趋势就绪度：7 / 30 / 90 天</h3>
+          <WindowReadiness metrics={metrics} />
+          <DataNote
+            meaning="三条进度条分别是 7 天、30 天、90 天趋势窗口已积累的历史比例。未满 100% 的窗口不做趋势判断。"
+            method="以当前权威库最早快照到最新快照的跨度（history_span_days）计算；进度 = 已有天数 / 窗口天数，封顶 100%。"
+            source="AI 雷达权威库 data_basis.history_span_days（最早到最新快照的实际跨度）。"
+          />
+        </section>
+
+        <section class="ar-figure" aria-labelledby="chart-delta-title">
+          <h3 class="ar-figure-title" id="chart-delta-title">模型能力变化（本期 II 增量）</h3>
+          <p class="ar-figure-lead">
+            本期 {delta?.matched_models ?? '?'} 个可比模型的 II 增量全部为 0；榜单新进 {rank?.new_to_leaderboard ?? '?'}、掉出 {rank?.out_of_leaderboard ?? '?'}。
+            下列为 II 绝对值前列模型的增量。
+          </p>
+          <DeltaChart rows={speed} id="chart-delta" />
+        </section>
+
+        <section class="ar-figure" aria-labelledby="chart-rank-title">
+          <h3 class="ar-figure-title" id="chart-rank-title">排名变化</h3>
+          {
+            topMoves.length > 0 ? (
+              <ul class="ar-rank-list">
+                {topMoves.map((m) => (
+                  <li>
+                    <strong>{m.name ?? '未核验'}</strong>
+                    <span>{`rank_delta ${fmtNum(m.rank_delta)} · 自身得分 Δ ${fmtNum(m.own_score_delta)}`}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                title="本期无排名跳变"
+                body={`榜单 ${rank?.leaderboard_size ?? '?'} 款模型，新进 0、掉出 0，没有达到跳变阈值（${fmtNum(thresholds?.rank_jump_min)} 名）的移动。`}
+                detail="排名变化含他人进出因素，不等于能力变化；能力增量单独在上图列示。"
+              />
+            )
+          }
+        </section>
+
+        <section class="ar-figure" aria-labelledby="chart-price-title">
+          <h3 class="ar-figure-title" id="chart-price-title">价格变化</h3>
+          {
+            drops.length > 0 ? (
+              <ul class="ar-rank-list">
+                {drops.map((d) => (
+                  <li>
+                    <strong>{d.name ?? d.id ?? '未核验'}</strong>
+                    <span>{`混合价 ${fmtFixed(d.blend_now, 2)}（${fmtNum(d.change_pct)}%）`}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                title="本期无降价事件"
+                body={`相对变化 ≤ -${fmtNum(thresholds?.price_step_pct)}% 才记为降价；本期同口径对比上期，无模型达标。`}
+                detail="同能力档的绝对价格水平见上方「同能力档价格带」图。"
+              />
+            )
+          }
+        </section>
+
+        <section class="ar-figure" aria-labelledby="chart-new-title">
+          <h3 class="ar-figure-title" id="chart-new-title">重要新模型</h3>
+          <EmptyState
+            title="本期无新检出模型"
+            body={`按未合并原始行 id 对比上期，未发现新模型；重大冲击 ${impact?.major_count ?? 0} 个。`}
+            detail="发布时间以 Artificial Analysis release_date 为准（第三方字段，非官方公告）；缺失记无法判断。"
+          />
+        </section>
+      </div>
+    </section>
+
+    <section class="ar-section" id="report" aria-labelledby="report-title">
+      <header class="ar-section-head">
+        <span class="ar-section-index" aria-hidden="true">02</span>
+        <h2 id="report-title">八部分完整报告</h2>
+      </header>
+      <p class="ar-section-lead">
+        报告由指标确定性生成（零 AI 调用），每部分含结论、三态标签、五段式明细与指标溯源。
+      </p>
+      {
+        sections.map((s, i) => (
+          <ReportSection section={s} index={i + 1} />
+        ))
+      }
+    </section>
+
+    <section class="ar-section" id="provenance" aria-labelledby="provenance-title">
+      <header class="ar-section-head">
+        <span class="ar-section-index" aria-hidden="true">03</span>
+        <h2 id="provenance-title">口径、阈值与来源</h2>
+      </header>
+
+      <div class="ar-prov">
+        <section aria-labelledby="prov-formula-title">
+          <h3 id="prov-formula-title">计算公式</h3>
+          <ul>
+            <li><strong>混合价</strong>（USD / 1M tokens）= (3 × 输入价 + 1 × 输出价) / 4。项目固定 3:1 口径，非 AA 官方。</li>
+            <li><strong>单位智力成本</strong> = 混合价 / II（II &gt; 0 且混合价 &gt; 0）。越低越便宜，不把绝对低价当高性价比。</li>
+            <li><strong>综合性价比</strong> = 0.5 × norm(II) + 0.3 × (1 − norm(单位智力成本)) + 0.2 × norm(速度)。项目自定义启发式，非 AA 官方。</li>
+            <li><strong>厂商能力</strong> = II 最大值与中位数，并给参与评分数 n；不用模型数量求和或计数。</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="prov-threshold-title">
+          <h3 id="prov-threshold-title">判定阈值</h3>
+          <dl class="ar-thresholds">
+            <dt>能力档宽度</dt><dd>II 每 {fmtNum(thresholds?.band_width_ii)} 分一档；同档至少 {thresholds?.band_min_models ?? '?'} 个样本才比价</dd>
+            <dt>排名跳变</dt><dd>≥ {thresholds?.rank_jump_min ?? '?'} 名</dd>
+            <dt>降价</dt><dd>相对变化 ≤ −{fmtNum(thresholds?.price_step_pct)}%</dd>
+            <dt>通缩</dt><dd>窗口就绪且 II 版本一致、至少 {thresholds?.deflation_min_models ?? '?'} 个模型、中位单位智力成本 ≤ {fmtNum(thresholds?.deflation_drop_pct)}%</dd>
+            <dt>榜单规模</dt><dd>Top {thresholds?.leaderboard_size ?? '?'}</dd>
+            <dt>窗口容差</dt><dd>± {fmtNum(thresholds?.window_tolerance_days)} 天</dd>
+            <dt>重大新模型</dt><dd>II 代际差 ≥ {fmtNum(thresholds?.major_new_model_gap_ii)} 且需四项交叉验证</dd>
+          </dl>
+        </section>
+
+        <section aria-labelledby="prov-source-title">
+          <h3 id="prov-source-title">来源与版本</h3>
+          <dl class="ar-thresholds">
+            <dt>数据来源</dt><dd>{meta.dataSource}</dd>
+            <dt>指标版本</dt><dd>{report?.source?.metrics_version ?? '未核验'}（schema {report?.source?.metrics_schema_version ?? '未核验'}）</dd>
+            <dt>快照版本</dt><dd>{meta.snapshotVersion}</dd>
+            <dt>II 版本</dt><dd>{meta.iiVersion}</dd>
+            <dt>变体口径</dt><dd>{meta.variantPolicy}</dd>
+            <dt>指标数</dt><dd>{meta.metricCount ?? '未核验'}</dd>
+            <dt>报告指纹</dt><dd><code>{meta.reportFingerprint || '未核验'}</code></dd>
+            <dt>阈值来源</dt><dd>{metrics?.thresholds_source ?? '未核验'}</dd>
+          </dl>
+        </section>
+
+        <section aria-labelledby="prov-boundary-title">
+          <h3 id="prov-boundary-title">数据边界（为什么很多「无法判断」）</h3>
+          <ul>
+            <li>历史跨度仅 {fmtNum(meta.historySpanDays, 2)} 天：7/30/90 天趋势、智能成本通缩暂无法判断，需继续累积快照。</li>
+            <li>II 覆盖率 {fmtNum(meta.coveragePct)}%（{meta.scoredModels ?? '?'}/{meta.modelCount ?? '?'}）：厂商排名只基于有评分的模型，长尾未评分。</li>
+            <li>AA Free 档不提供：批量价、缓存价、上下文长度、开源/闭源与许可证 → 对应指标一律「无法判断」。</li>
+            <li>单次排名变化不用于断言厂商衰退；小版本更新不称为重大突破；排名 ≠ 能力。</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="prov-caveat-title">
+          <h3 id="prov-caveat-title">指标层自带的注意事项</h3>
+          <ul>
+            {caveats.map((c) => <li>{c}</li>)}
+          </ul>
+        </section>
+      </div>
+    </section>
+    </>
+    )}
+  </div>
+</BaseLayout>

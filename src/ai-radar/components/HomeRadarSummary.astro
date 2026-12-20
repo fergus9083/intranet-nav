@@ -1,0 +1,114 @@
+---
+// 首页 AI 格局雷达摘要：更新时间、核心结论、五问速答、三个观察、格局速览。
+// 只读构建期静态数据；详细图表与报告在 /ai-insights/。
+import {
+  answers,
+  changeItems,
+  costRows,
+  fmtFixed,
+  fmtNum,
+  latestMeta,
+  newModels,
+  valueRows,
+  vendorRows,
+} from '../lib/report-model.mjs';
+
+interface Props {
+  report: any;
+  metrics: any;
+}
+
+const { report, metrics } = Astro.props;
+const meta = latestMeta(report, metrics);
+const answerRows = answers(report, metrics);
+const changes = changeItems(report, 3);
+const vendors = vendorRows(metrics, 3);
+const cheapest = costRows(metrics, 1)[0];
+const bestValue = valueRows(metrics, 1)[0];
+const newcomers = newModels(metrics);
+const s1 = report?.sections?.s1_core_conclusion;
+// s1 的结论正文在上游是 claim.conclusion（text 为可选兼容字段）。
+const conclusion: string =
+  typeof s1?.text === 'string'
+    ? s1.text
+    : typeof s1?.claim?.conclusion === 'string'
+      ? s1.claim.conclusion
+      : '本期结论：无法判断（报告未提供）。';
+---
+
+<section class="ar-home" aria-labelledby="ar-home-title">
+  <header class="ar-home-head">
+    <p class="ar-eyebrow">AI 格局雷达 // 周期报告</p>
+    <h2 class="ar-home-title" id="ar-home-title">本期 AI 行业洞察</h2>
+    <p class="ar-stamp">
+      <span>更新 {meta.capturedAt}</span>
+      <span>快照 {meta.snapshotVersion}</span>
+      <span>II 覆盖 {fmtNum(meta.coveragePct)}%（{meta.scoredModels ?? '?'}/{meta.modelCount ?? '?'} 款）</span>
+    </p>
+  </header>
+
+  <p class="ar-lead">{conclusion}</p>
+
+  <ul class="ar-answers" aria-label="五个速答">
+    {
+      answerRows.map((a) => (
+        <li class="ar-answer" data-tone={a.tone}>
+          <p class="ar-answer-q">{a.q}</p>
+          <p class="ar-answer-a">{a.answer}</p>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="ar-home-cols">
+    <section class="ar-home-block" aria-labelledby="ar-home-changes-title">
+      <h3 id="ar-home-changes-title">最重要的三个观察</h3>
+      <ol class="ar-change-list ar-change-list-compact">
+        {
+          changes.map((it, i) => (
+            <li class="ar-change">
+              <p class="ar-change-head">
+                <span class="ar-change-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <strong>{it.what}</strong>
+              </p>
+              <p class="ar-change-who">{it.who}</p>
+              <p class="ar-change-data">{it.dataChange}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="ar-honest">
+        本期未检出达标变化：以上为稳态观察，标注「非本期变化」，不包装成「本期五大变化」。
+      </p>
+    </section>
+
+    <section class="ar-home-block" aria-labelledby="ar-home-board-title">
+      <h3 id="ar-home-board-title">竞争格局与性价比速览</h3>
+      <ol class="ar-vendor-mini">
+        {
+          vendors.map((v) => (
+            <li>
+              <span class="ar-vendor-name">{v.creator}</span>
+              <span class="ar-vendor-val">II {fmtNum(v.max)} · 中位 {fmtNum(v.median)} · n={v.n}</span>
+            </li>
+          ))
+        }
+      </ol>
+      <dl class="ar-stat-list">
+        <dt>综合性价比最高</dt>
+        <dd>{bestValue ? `${bestValue.name}（${fmtFixed(bestValue.score, 4)}）` : '无法判断'}</dd>
+        <dt>单位智力成本最低</dt>
+        <dd>{cheapest ? `${cheapest.name}（${fmtFixed(cheapest.cpp, 4)} USD/智力点）` : '无法判断'}</dd>
+        <dt>本期新模型</dt>
+        <dd>{newcomers.length === 0 ? '0 个（无重大冲击）' : `${newcomers.length} 个`}</dd>
+        <dt>历史跨度</dt>
+        <dd>{fmtNum(meta.historySpanDays, 2)} 天（7/30/90 天趋势尚无法判断）</dd>
+      </dl>
+    </section>
+  </div>
+
+  <p class="ar-links">
+    <a class="ar-link-primary" href="/ai-insights/report/">行业洞察：完整报告与图表 →</a>
+    <a href="/ai-radar/">AI 雷达看板（快照 / diff）→</a>
+  </p>
+</section>

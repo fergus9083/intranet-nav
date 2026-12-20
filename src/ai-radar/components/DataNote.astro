@@ -1,0 +1,22 @@
+---
+// 图表数据说明：每张图必须解释曲线含义、统计口径与数据来源。
+interface Props {
+  meaning: string;
+  method: string;
+  source: string;
+}
+
+const { meaning, method, source } = Astro.props;
+---
+
+<div class="ar-datanote">
+  <p class="ar-datanote-title">数据说明</p>
+  <dl class="ar-datanote-list">
+    <dt>曲线含义</dt>
+    <dd>{meaning}</dd>
+    <dt>统计口径</dt>
+    <dd>{method}</dd>
+    <dt>数据来源</dt>
+    <dd>{source}</dd>
+  </dl>
+</div>
