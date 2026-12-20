@@ -1,0 +1,33 @@
+---
+import '../../styles/ai-radar/kill-line.css';
+import KillLineConclusion from './KillLineConclusion.astro';
+import KillLineControls from './KillLineControls.astro';
+import KillLineChart from './KillLineChart.astro';
+import InvalidNotice from './InvalidNotice.astro';
+import KillLineLegend from './KillLineLegend.astro';
+import KillLineTable from './KillLineTable.astro';
+---
+
+<div class="kl-page" id="kl-root">
+  <div class="kl-error" id="kl-error" role="alert" hidden></div>
+  <button type="button" class="kl-btn" id="kl-retry" hidden>重试</button>
+  <!-- 硬顺序：结论卡 → 图表（含控制栏 / 图例 / free_or_invalid） → 明细表 -->
+  <KillLineConclusion />
+  <KillLineControls />
+  <KillLineChart />
+  <InvalidNotice />
+  <KillLineLegend />
+  <KillLineTable />
+</div>
+
+<script>
+  import { initKillLine } from '../../scripts/ai-radar/kill-line/main';
+
+  // Astro 会把模块脚本提升到 <head>：DOM 可能尚未解析，必须等 ready。
+  function boot() { initKillLine(); }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+</script>

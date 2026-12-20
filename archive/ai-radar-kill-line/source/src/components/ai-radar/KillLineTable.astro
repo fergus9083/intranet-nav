@@ -1,0 +1,18 @@
+---
+/* KL3 — 明细表：P0 常显 / P1 / P2，窄屏堆叠卡片，排序用 aria-sort。 */
+---
+<section class="kl-table-section" aria-labelledby="kl-table-title">
+  <h2 id="kl-table-title">模型明细表</h2>
+  <div class="kl-table-bar">
+    <label class="kl-check"><span class="kl-ctrl-label">搜索</span><input class="kl-search" type="search" id="kl-search" placeholder="模型或厂商" autocomplete="off" /></label>
+    <label class="kl-check"><input type="checkbox" id="kl-chk-excluded" />仅看已排除</label>
+    <span class="kl-table-count" id="kl-table-count" role="status">正在加载分析数据…</span>
+  </div>
+  <div class="kl-table-scroll">
+    <table class="kl-table">
+      <caption class="kl-sr-only">斩杀线模型明细，可按表头排序；窄屏下每行显示为键值卡片。</caption>
+      <thead id="kl-table-head"></thead>
+      <tbody id="kl-table-body"></tbody>
+    </table>
+  </div>
+</section>
