@@ -7,21 +7,21 @@
   --bg: #050506;
   --panel: #0a0a0b;
   --panel-hover: #0d0e0a;
-  --line: #1c1c1e;
+  --line: #646468;
   --text: #f4f4f2;
   --muted: #8b8b88;
   --accent: #d6ff4b;
-  --accent-dim: rgba(214, 255, 75, 0.28);
+  --accent-dim: rgba(214, 255, 75, 0.45);
   --grid: rgba(255, 255, 255, 0.035);
   --grid-reveal: rgba(214, 255, 75, 0.2);
   --spotlight: rgba(214, 255, 75, 0.09);
 
-  /* 间距：8 / 13 / 21 循环；区块 48，卡内 12 */
+  /* 间距：8pt 网格（8/16/24）；区块 48，卡间距 16 */
   --space-1: 8px;
-  --space-2: 13px;
-  --space-3: 21px;
+  --space-2: 16px;
+  --space-3: 24px;
   --section-gap: 48px;
-  --card-gap: 12px;
+  --card-gap: 16px;
 
   /* 字体：仅系统栈，无字体文件或外链字体 */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
@@ -37,7 +37,7 @@
    入口页与其它子页无该标记 → 保持 :root 基线值。 */
 html:has(.pg-page) {
   --accent: #c2ff6b;
-  --accent-dim: rgba(194, 255, 107, 0.28);
+  --accent-dim: rgba(194, 255, 107, 0.45);
   --grid-reveal: rgba(194, 255, 107, 0.2);
   --spotlight: rgba(194, 255, 107, 0.09);
 }
@@ -92,7 +92,7 @@ a {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1080px;
+  max-width: min(1120px, 92vw);
   margin: 0 auto;
   padding: 40px 32px 72px;
 }
@@ -305,28 +305,44 @@ a {
   }
 }
 
-/* 子页表单（密码生成器）：沿用硬边仪器面板语言，只用已有令牌。 */
+/* 子页表单（密码生成器）：沿用硬边仪器面板语言，只用已有令牌。
+   16:9 桌面：.pg-page 收成 min(1120px,92vw) 居中 measuring column，
+   与共享壳 .page 抬宽后的档位一致（选项 A），页头/面板/页脚共用左缘。 */
 .pg-page {
   margin-top: var(--section-gap);
+  max-width: min(1120px, 92vw);
+  margin-inline: auto;
 }
 
 .pg-head {
   max-width: 56ch;
+  margin: 0;
 }
 
-.pg-eyebrow {
-  display: inline-flex;
+.pg-crumb {
+  display: flex;
   align-items: center;
+  gap: var(--space-1);
   margin: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pg-crumb a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pg-crumb a:hover,
+.pg-crumb a:focus-visible {
+  color: var(--accent);
+}
+
+.pg-crumb [aria-current="page"] {
+  color: var(--text);
 }
 
 .pg-title {
@@ -351,7 +367,7 @@ a {
 .pg-panel {
   display: grid;
   gap: var(--space-2);
-  max-width: 680px;
+  max-width: 100%;
   margin-top: var(--space-3);
   padding: var(--space-3);
   background: var(--panel);
@@ -484,10 +500,8 @@ a {
   justify-content: space-between;
   gap: var(--space-2);
   min-height: 44px;
-  padding: 10px 12px;
-  background: var(--bg);
-  border: 1px solid var(--accent-dim);
-  border-radius: var(--radius);
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
 }
 
 .pg-result {
@@ -542,6 +556,61 @@ a {
   color: var(--text);
 }
 
+/* ⑤ 内部分栏（≥960 起两栏；≥1024 输出列放宽）+ 小屏单列回退 + 指针层叠加守卫。
+   置于 pg 基线规则之后，避免被前面 display:grid 覆盖。 */
+@media (min-width: 960px) {
+  .pg-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.9fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-3);
+    row-gap: var(--space-2);
+    align-items: start;
+  }
+
+  /* 面板顶条跨两栏 */
+  .pg-panel-top {
+    grid-column: 1 / -1;
+  }
+
+  /* 控制列（auto 行堆积）：仅面板直子项；.pg-grid 内部的预设分组归属长度/预设行 */
+  .pg-panel > #versionGroup,
+  .pg-panel > .pg-group:not(:has(.pg-output)),
+  .pg-panel > .pg-grid {
+    grid-column: 1;
+  }
+
+  /* 输出列：跨满控制列高度顶端对齐（不随控制列拉长，align-items:start） */
+  .pg-panel > .pg-group:has(.pg-output) {
+    grid-column: 2;
+    grid-row: 2 / span 5;
+  }
+}
+
+/* ≥1024：两栏近似等宽，给输出列 further breathing room。 */
+@media (min-width: 1024px) {
+  .pg-panel {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
+}
+
+/* 小屏单列回退（对齐 375 现状：算法→记忆串→代号→长度/预设→遮挡→结果通栏堆砌）。 */
+@media (max-width: 959px) {
+  .pg-panel {
+    display: block;
+  }
+}
+
+/* ⑧ 指针层叠加守卫：内容层 z 不低于准星光栅层（z-index:0 fixed），
+   且不引入 overflow:hidden 裁切；居中后指针浮层坐标层原样保留。 */
+.pg-page,
+.pg-panel,
+.pg-head,
+.site-footer {
+  position: relative;
+  z-index: 1;
+}
+
 /* 沿用共享 :focus-visible 强调环，并让边框同步转强调色。 */
 .pg-page :focus-visible {
   outline: 2px solid var(--accent);
@@ -587,5 +656,45 @@ a {
   .pg-chip,
   .pg-copy {
     transition: none;
+  }
+}
+
+/* ============================================================
+   密码生成器布局修复增量（t_ce83ecfe；设计规格 t_d1672a44 §3 R1–R4）
+   仅 CSS 布局属性（max-width / padding-top / align-self /
+   grid-template-columns / white-space）；不动 DOM、id/class、令牌、脚本。
+   ============================================================ */
+
+/* R1 超宽屏饱满：仅密码生成器页抬宽共享 measuring column（零影响入口页）。
+   2560×1440 下面板 1056 → 1456px，左右各 552px 对称，并保留 max-width 上限。 */
+@media (min-width: 2200px) {
+  html:has(.pg-page) .page,
+  .pg-page {
+    max-width: min(1520px, 76vw);
+  }
+}
+
+/* R2 高视口垂直重心：仅密码生成器页给合理上偏移，缓解 2560×1440 下半屏空置。 */
+@media (min-height: 1300px) {
+  html:has(.pg-page) .page {
+    padding-top: clamp(120px, 14vh, 220px);
+  }
+}
+
+/* R3 右栏死区：输出组在其跨行网格区域内垂直居中，空白上下平分。 */
+@media (min-width: 960px) {
+  .pg-panel > .pg-group:has(.pg-output) {
+    align-self: center;
+  }
+}
+
+/* R4 长度标签单行：首列 140 → 176px，标签 nowrap；≤480 仍走原单列回退。 */
+@media (min-width: 481px) {
+  .pg-grid {
+    grid-template-columns: 176px minmax(0, 1fr);
+  }
+
+  .pg-grid .pg-label {
+    white-space: nowrap;
   }
 }
