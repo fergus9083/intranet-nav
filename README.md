@@ -33,7 +33,7 @@ Screenshots show an example deployment under a neutral demo brand (`Homebase`). 
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue) ![Node ≥ 22.23.4](https://img.shields.io/badge/node-%E2%89%A5%2022.23.4-green)
 
-![Desktop entry page: six instrument-panel tool cards on a near-black dot grid / 桌面入口页：近黑点阵网格上的六张仪器面板工具卡](docs/screenshots/entry-1440.png)
+![Desktop entry page: five instrument-panel tool cards on a near-black dot grid / 桌面入口页：近黑点阵网格上的五张仪器面板工具卡](docs/screenshots/entry-1440.png)
 
 ![Password generator page: algorithm choice, master input and local generation / 密码生成器子页：算法选择、主记忆串输入与本地生成](docs/screenshots/pg-1440.png)
 
