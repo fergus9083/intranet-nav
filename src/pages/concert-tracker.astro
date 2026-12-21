@@ -1,384 +1,130 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import 'vis-timeline/styles/vis-timeline-graph2d.css';
-import '../styles/concert-tracker/theme.css';
+import '../styles/concert-tracker/concert-tracker.css';
 ---
 
 <BaseLayout
-  title="演唱会行程 · 双轨时间轴"
-  description="内网演唱会行程追踪页：开票与演出双轨共用刻度，只读同源数据。"
+  title="演唱会行程"
+  description="内网演唱会行程追踪页：按艺人泳道查看开售与演出时间轴，只读同源数据。"
+  pageId="/concert-tracker/"
 >
   <div class="ct-page">
-    <header class="ct-head">
-      <h1>演唱会行程</h1>
-      <p>上轨开票 / 下轨演出，共用同一时间刻度。时间为北京时间（UTC+8）。</p>
-    </header>
+    <div class="ct-stage">
+      <header class="ct-head">
+        <p class="ct-eyebrow">
+          <span class="ct-eyebrow-rule" aria-hidden="true"></span>
+          <span>INDEX / 演唱会行程</span>
+        </p>
+        <div class="ct-head-grid">
+          <h1 class="ct-title">演唱会行程</h1>
+          <p class="ct-lead">每位艺人一条泳道，所有行共用同一条真实时间轴：左早右晚，方块点即一场。时间为北京时间（UTC+8），数据同源只读。</p>
+        </div>
+        <p class="ct-updated">
+          <span>最后更新（由数据时间驱动）</span>
+          <time id="ct-last-update">读取中…</time>
+        </p>
+      </header>
 
-    <div id="ct-error" role="alert" hidden></div>
-    <p id="ct-last-update">尚未加载</p>
+      <div
+        id="ct-error"
+        role="alert"
+        aria-label="数据同步状态"
+        aria-controls="ct-lanes"
+        aria-expanded="false"
+        tabindex="0"
+        hidden
+      ></div>
 
-    <section id="ct-filters" aria-label="筛选与视图">
-      <label>
-        月份
-        <select id="ct-month" aria-label="按月份筛选">
-          <option value="">全部</option>
-        </select>
-      </label>
-      <label>
-        城市
-        <select id="ct-region" aria-label="按城市筛选">
-          <option value="">全部</option>
-        </select>
-      </label>
-      <label>
-        搜索
-        <input id="ct-query" type="search" placeholder="艺人或城市" autocomplete="off" />
-      </label>
-      <div class="ct-view" role="group" aria-label="视图切换">
-        <button type="button" data-view="cards" aria-pressed="true">卡片</button>
-        <button type="button" data-view="list" aria-pressed="false">列表</button>
+      <aside class="ct-side" aria-labelledby="ct-side-title">
+        <div class="ct-side-inner">
+          <div class="ct-side-head">
+            <h2 id="ct-side-title" class="ct-side-title">筛选 / 艺人索引</h2>
+            <p id="ct-summary" class="ct-side-summary">--</p>
+            <button id="ct-chips-toggle" class="ct-chips-toggle" type="button" aria-expanded="false" aria-controls="ct-artist-chips">筛选</button>
+          </div>
+
+          <section id="ct-filters" class="ct-filters" aria-label="筛选与视图">
+            <label class="ct-control">
+              <span>月份</span>
+              <select id="ct-month"><option value="">全部</option></select>
+            </label>
+            <label class="ct-control">
+              <span>城市</span>
+              <select id="ct-region"><option value="">全部</option></select>
+            </label>
+            <label class="ct-control">
+              <span>搜索</span>
+              <input id="ct-query" type="search" placeholder="艺人或城市" autocomplete="off" />
+            </label>
+            <label class="ct-toggle">
+              <input id="ct-past" type="checkbox" />
+              <span>含已结束</span>
+            </label>
+            <button id="ct-reset" class="ct-reset" type="button">重置</button>
+          </section>
+
+          <p id="ct-legend" class="ct-legend" role="group" aria-label="状态图例"></p>
+
+          <nav id="ct-artist-index" class="ct-index" aria-label="按艺人筛选"></nav>
+          <div id="ct-artist-chips" class="ct-chips" role="group" aria-label="按艺人筛选（移动端）" hidden></div>
+        </div>
+      </aside>
+
+      <div class="ct-main">
+        <section class="ct-section ct-section-timeline" aria-labelledby="ct-lanes-title">
+          <div class="ct-section-head">
+            <h2 id="ct-lanes-title">艺人泳道 · 共享时间轴</h2>
+            <p id="ct-timeline-count" class="ct-count">--</p>
+          </div>
+          <p class="ct-axis-hint">横轴为真实时间，严格左早右晚；月界为主线、周界为细线，跨行同一时间垂直对齐。实心橙=已开售、白空心=已官宣、斜纹=已售罄、虚线框=已延期、灰实心=已结束，与左侧图例同形。窄屏在泳道区内横滚，艺人列与标尺固定。</p>
+
+          <div id="ct-timeline" class="ct-timeline">
+            <div class="ct-timeline-scroll">
+              <div class="ct-timeline-canvas">
+                <div class="ct-ruler-row">
+                  <div class="ct-ruler-corner">
+                    <span>艺人 / 时间</span>
+                    <span class="ct-axis-direction">时间 →</span>
+                  </div>
+                  <div id="ct-ruler" class="ct-ruler-plot" aria-hidden="true"></div>
+                </div>
+                <div class="ct-lanes-wrap">
+                  <div id="ct-grid" class="ct-grid-overlay" aria-hidden="true"></div>
+                  <div id="ct-lanes" class="ct-lanes" aria-label="艺人泳道"></div>
+                </div>
+              </div>
+            </div>
+            <div id="ct-cards" class="ct-cards" hidden></div>
+          </div>
+        </section>
       </div>
-    </section>
 
-    <section id="ct-countdown" aria-label="临近开票倒计时" hidden></section>
+      <div class="ct-sup">
+        <section class="ct-section" aria-labelledby="ct-undisclosed-title">
+          <div class="ct-section-head">
+            <h2 id="ct-undisclosed-title">未披露 / 待定</h2>
+            <p class="ct-count"><span id="ct-undisclosed-count">0</span> 条</p>
+          </div>
+          <ul id="ct-undisclosed" class="ct-undisclosed"></ul>
+          <button id="ct-undisclosed-more" class="ct-more-btn" type="button" hidden>展开</button>
+        </section>
 
-    <section aria-labelledby="ct-timeline-title">
-      <h2 id="ct-timeline-title">双轨时间轴</h2>
-      <div id="ct-timeline"></div>
-    </section>
+        <section class="ct-section" aria-labelledby="ct-changelog-title">
+          <div class="ct-section-head">
+            <h2 id="ct-changelog-title">变更流水</h2>
+          </div>
+          <div id="ct-changelog" class="ct-changelog"></div>
+          <button id="ct-history-more" class="ct-more-btn" type="button" hidden>展开更多</button>
+        </section>
+      </div>
 
-    <section id="ct-charts" aria-label="统计图表"></section>
+      <section id="ct-spotlight" class="ct-spotlight" aria-label="下一场" hidden>
+        <span id="ct-countdown" class="ct-spot-count"></span>
+      </section>
+    </div>
 
-    <section aria-labelledby="ct-cards-title">
-      <h2 id="ct-cards-title">场次卡片</h2>
-      <div id="ct-cards"></div>
-    </section>
-
-    <section aria-labelledby="ct-undisclosed-title">
-      <h2 id="ct-undisclosed-title">未披露</h2>
-      <ul id="ct-undisclosed"></ul>
-    </section>
-
-    <section aria-labelledby="ct-changelog-title">
-      <h2 id="ct-changelog-title">变更流水</h2>
-      <div id="ct-changelog"></div>
-    </section>
+    <aside id="ct-hovercard" hidden aria-label="场次详情"></aside>
   </div>
 </BaseLayout>
 
-<script>
-  import { adapt, filterItems, formatTime, timeRank, UNSET } from '../scripts/concert-tracker/adapter.mjs';
-  import { createTimeline } from '../scripts/concert-tracker/timeline.mjs';
-  import { initCharts, updateCharts, disposeCharts } from '../scripts/concert-tracker/charts.mjs';
-  import { initEffects, disposeEffects } from '../scripts/concert-tracker/effects.mjs';
-
-  // 只读白名单：同源三个 JSON，不做写操作、不持久化、不访问外网。
-  const URLS = Object.freeze({
-    status: 'data/status.json',
-    history: 'data/history.json',
-    artists: 'data/artists.json',
-  });
-  const REFRESH_MS = 60000;
-
-  const byId = (id) => document.getElementById(id);
-  const state = {
-    month: '',
-    // region 是派生字段，现等于 city 原值（PJ1 方案 C）：下拉值即城市名。
-    region: '',
-    query: '',
-    view: 'cards',
-    items: [],
-    undisclosed: [],
-    filtered: [],
-    history: [],
-    artists: [],
-  };
-  const subscribers = new Set();
-
-  function notify() {
-    for (const callback of subscribers) {
-      try {
-        callback(state.filtered.slice());
-      } catch (error) {
-        console.error('CT subscribe callback failed', error);
-      }
-    }
-  }
-
-  // T2 / T3 通过 window.CT 读取当前结果集与订阅筛选变化。
-  window.CT = Object.freeze({
-    getFiltered: () => state.filtered.slice(),
-    subscribe(callback) {
-      if (typeof callback !== 'function') return () => {};
-      subscribers.add(callback);
-      return () => subscribers.delete(callback);
-    },
-  });
-
-  function node(tag, className, text) {
-    const element = document.createElement(tag);
-    if (className) element.className = className;
-    if (text !== undefined && text !== null) element.textContent = String(text);
-    return element;
-  }
-
-  function isExternal(value) {
-    return /^https?:\/\//i.test(String(value ?? ''));
-  }
-
-  function addValue(element, value) {
-    if (isExternal(value)) {
-      const link = node('a', '', '来源');
-      link.href = String(value);
-      link.target = '_blank';
-      link.rel = 'noopener';
-      element.append(link);
-    } else {
-      element.textContent = value === UNSET || value === '' || value === undefined ? UNSET : String(value);
-    }
-  }
-
-  function renderCards(items) {
-    const host = byId('ct-cards');
-    if (!host) return;
-    host.replaceChildren();
-    if (items.length === 0) {
-      host.append(node('p', 'empty', '暂无场次'));
-      return;
-    }
-    const wrap = node('div', state.view === 'list' ? 'ct-card-list' : 'ct-card-grid');
-    for (const item of items) {
-      const card = node('article', `ct-card${item.highlight ? ' is-highlight' : ''}`);
-      card.dataset.ctId = item.ctId;
-      card.append(node('h3', 'ct-card-artist', item.artist || UNSET));
-      const list = node('dl', 'ct-card-fields');
-      for (const field of item.fields) {
-        list.append(node('dt', 'ct-field-key', field.label));
-        const value = node('dd', 'ct-field-value');
-        if (field.key === 'source_url') addValue(value, field.value);
-        else value.textContent = String(field.display);
-        list.append(value);
-      }
-      card.append(list);
-      wrap.append(card);
-    }
-    host.append(wrap);
-  }
-
-  function renderUndisclosed(items) {
-    const host = byId('ct-undisclosed');
-    if (!host) return;
-    host.replaceChildren();
-    if (items.length === 0) {
-      host.append(node('li', 'empty', '暂无未披露场次'));
-      return;
-    }
-    for (const item of items) {
-      const row = node('li', 'ct-undisclosed-item');
-      row.dataset.ctId = item.ctId;
-      row.append(node('span', 'ct-undisclosed-artist', item.artist || UNSET));
-      row.append(node('span', 'ct-undisclosed-city', item.city || UNSET));
-      row.append(node('span', 'ct-undisclosed-note', '开票 / 演出时间未披露'));
-      host.append(row);
-    }
-  }
-
-  function renderCountdown(items) {
-    const host = byId('ct-countdown');
-    if (!host) return;
-    const next = items
-      .filter((item) => item.highlight && item.countdown)
-      .sort((a, b) => a.countdown.diff - b.countdown.diff)[0];
-    if (!next) {
-      host.hidden = true;
-      host.replaceChildren();
-      return;
-    }
-    host.hidden = false;
-    host.replaceChildren(
-      node('strong', 'ct-countdown-days', next.countdown.text),
-      node('span', 'ct-countdown-info', `${next.artist || UNSET} · ${next.city || UNSET} 临近开票`),
-    );
-  }
-
-  function renderChangelog(events) {
-    const host = byId('ct-changelog');
-    if (!host) return;
-    host.replaceChildren();
-    if (events.length === 0) {
-      host.append(node('p', 'empty', '暂无记录'));
-      return;
-    }
-    const sorted = events.slice().sort((a, b) => {
-      const ta = timeRank(a);
-      const tb = timeRank(b);
-      if (ta === tb) return 0;
-      if (ta === Infinity) return 1;
-      if (tb === Infinity) return -1;
-      return tb - ta;
-    });
-    for (const event of sorted) {
-      const row = node('article', 'ct-history-item');
-      const head = node('div', 'ct-history-head');
-      head.append(node('span', 'ct-history-time', formatTime(event.timestamp)));
-      head.append(node('span', 'ct-history-type', event.event_type || UNSET));
-      row.append(head);
-      row.append(node('p', 'ct-history-key', event.key || UNSET));
-      row.append(node('p', 'ct-history-note', event.note || UNSET));
-      row.append(node('p', 'ct-history-push', event.push_status || UNSET));
-      const source = node('p', 'ct-history-source');
-      addValue(source, event.source_url);
-      row.append(source);
-      host.append(row);
-    }
-  }
-
-  function replaceOptions(select, values) {
-    const current = select.value;
-    select.replaceChildren();
-    const all = node('option', '', '全部');
-    all.value = '';
-    select.append(all);
-    for (const value of values) {
-      const option = node('option', '', value);
-      option.value = value;
-      select.append(option);
-    }
-    select.value = values.includes(current) ? current : '';
-    return select.value;
-  }
-
-  function fillFilters(all) {
-    const months = [...new Set(all.map((item) => item.month).filter(Boolean))].sort();
-    // 城市下拉直接取 city 原值：adapter 的 region 现等于城市名，不再是大区桶。
-    const cities = [...new Set(all.map((item) => item.region).filter(Boolean))].sort();
-    state.month = replaceOptions(byId('ct-month'), months);
-    state.region = replaceOptions(byId('ct-region'), cities);
-  }
-
-  function applyFilters() {
-    const conditions = { month: state.month, region: state.region, query: state.query };
-    state.filtered = filterItems(state.items, conditions);
-    renderCards(state.filtered);
-    // 未披露是独立列表：没有月份，但仍受城市（原值）与搜索约束。
-    renderUndisclosed(filterItems(state.undisclosed, { ...conditions, month: '' }));
-    renderCountdown(state.filtered);
-    timeline.setItems(state.filtered);
-    updateCharts(state.filtered);
-    notify();
-  }
-
-  function showError(message) {
-    const bar = byId('ct-error');
-    if (!bar) return;
-    bar.textContent = message;
-    bar.hidden = false;
-  }
-
-  function clearError() {
-    const bar = byId('ct-error');
-    if (!bar) return;
-    bar.textContent = '';
-    bar.hidden = true;
-  }
-
-  // 沿用 1.0 的 fetchJson 语义：URL + HTTP 状态 / JSON 非法 / 网络错误。
-  // 只请求同源白名单路径；门禁已允许同源 fetch，无需混淆调用。
-  function fetchJson(url) {
-    return fetch(url, { cache: 'no-store', credentials: 'omit' }).then(
-      (response) => {
-        if (!response.ok) throw new Error(`${url} 返回 HTTP ${response.status}`);
-        return response.json().catch(() => {
-          throw new Error(`${url} 返回的内容不是合法 JSON`);
-        });
-      },
-      () => {
-        throw new Error(`${url} 无法访问（网络错误）`);
-      },
-    );
-  }
-
-  function loadAll() {
-    const errors = [];
-    let statusOk = false;
-    let historyOk = false;
-    const statusLoad = fetchJson(URLS.status).then((status) => {
-      statusOk = true;
-      const adapted = adapt({ status, history: state.history, artists: state.artists });
-      state.items = adapted.items;
-      state.undisclosed = adapted.undisclosed;
-      fillFilters(adapted.all);
-      const stamp = byId('ct-last-update');
-      if (stamp) stamp.textContent = `最后更新：${formatTime(status && status.updated_at)}`;
-      applyFilters();
-    }).catch((error) => {
-      errors.push(error.message);
-    });
-
-    const historyLoad = fetchJson(URLS.history).then((history) => {
-      historyOk = true;
-      state.history = history && Array.isArray(history.events) ? history.events : [];
-      renderChangelog(state.history);
-    }).catch((error) => {
-      errors.push(error.message);
-    });
-
-    const artistsLoad = fetchJson(URLS.artists).then((artists) => {
-      state.artists = artists && Array.isArray(artists.artists) ? artists.artists : [];
-    }).catch((error) => {
-      // artists 是辅助数据，不在 status/history 两路契约内：只记日志，不撑住错误条。
-      console.error(error.message);
-    });
-
-    // status 与 history 一路失败只报错、不清空该路上次渲染；两路都成功才清错误条。
-    Promise.all([statusLoad, historyLoad, artistsLoad]).then(() => {
-      if (statusOk && historyOk) clearError();
-      else showError(errors.join('；'));
-    });
-  }
-
-  const timeline = createTimeline(byId('ct-timeline'), {
-    onSelect(props) {
-      // vis-timeline 返回的是节点 id（如 ct-0:onsale），卡片用 ct-0，取前缀再比对。
-      const ids = new Set(((props && props.items) || []).map((id) => String(id).split(':')[0]));
-      for (const card of document.querySelectorAll('#ct-cards [data-ct-id]')) {
-        card.classList.toggle('is-selected', ids.has(String(card.dataset.ctId)));
-      }
-    },
-  });
-
-  initCharts(byId('ct-charts'));
-  initEffects();
-
-  byId('ct-month').addEventListener('change', (event) => {
-    state.month = event.target.value;
-    applyFilters();
-  });
-  byId('ct-region').addEventListener('change', (event) => {
-    state.region = event.target.value;
-    applyFilters();
-  });
-  byId('ct-query').addEventListener('input', (event) => {
-    state.query = event.target.value;
-    applyFilters();
-  });
-  for (const button of document.querySelectorAll('#ct-filters [data-view]')) {
-    button.addEventListener('click', () => {
-      state.view = button.dataset.view;
-      for (const peer of document.querySelectorAll('#ct-filters [data-view]')) {
-        peer.setAttribute('aria-pressed', String(peer === button));
-      }
-      renderCards(state.filtered);
-    });
-  }
-
-  const refreshTimer = setInterval(loadAll, REFRESH_MS);
-  window.addEventListener('pagehide', () => {
-    clearInterval(refreshTimer);
-    disposeCharts();
-    disposeEffects();
-    timeline.destroy();
-  });
-
-  loadAll();
-</script>
+<script src="../scripts/concert-tracker/main.mjs"></script>

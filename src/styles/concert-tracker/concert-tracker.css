@@ -1,0 +1,1501 @@
+/* concert-tracker · 16:9 舞台 + 共享时间轴 + 艺人泳道
+ * 设计依据：design-plan.md v1.0（D1–D7）。
+ * 约束：零内联、零外链、系统字体栈；时间域只算一次，筛选不重算。
+ * 状态 = 形状 + 颜色双编码；图例与泳道节点共用 .ct-glyph 一套类。
+ */
+
+/* ---------- 舞台令牌（深空炽光暗色基底，D1） ---------- */
+
+.ct-page {
+  --ct-bg: #0a0410;
+  --ct-panel: rgba(30, 12, 42, 0.72);
+  --ct-panel-solid: #150a1d;
+  --ct-line: rgba(255, 120, 180, 0.16);
+  --ct-line-mid: rgba(255, 120, 180, 0.28);
+  --ct-line-soft: rgba(255, 255, 255, 0.05);
+  --ct-text: #fff0fb;
+  --ct-muted: #c79ab8;
+  --ct-faint: #a27f9c;
+  --ct-onsale: #ff7a45;
+  --ct-amber: #ffb457;
+  --ct-postpone: #8e7be0;
+  --ct-ended: #8b8b88;
+  --ct-white: #ffffff;
+  --ct-magenta: #ff5fa2;
+
+  --ct-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  --ct-mono: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
+
+  /* 2560×1440 主基线（gutter 定义在 html:has(.ct-page)，父级 .page 也要用） */
+  --ct-side-w: 300px;
+  --ct-sup-w: 360px;
+  --ct-label-w: 180px;
+  --ct-ruler-h: 48px;
+  --ct-lane-h: 64px;
+  --ct-gap: 16px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-gap);
+  min-width: 0;
+  color: var(--ct-text);
+}
+
+/* 本页走全宽 16:9 舞台：覆盖共享 .page 的 1120px 收窄，但不改其它子页。 */
+html:has(.ct-page) {
+  --ct-gutter: 40px;
+}
+
+html:has(.ct-page) .page {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 20px var(--ct-gutter) 28px;
+}
+
+html:has(.ct-page),
+html:has(.ct-page) body {
+  overflow-x: clip;
+}
+
+/* ---------- 舞台三列 ---------- */
+
+.ct-stage {
+  display: grid;
+  grid-template-columns: var(--ct-side-w) minmax(0, 1fr) var(--ct-sup-w);
+  gap: var(--ct-gap) 24px;
+  align-items: start;
+  min-width: 0;
+  min-height: calc(100vh - 2 * var(--ct-gutter) - 140px);
+}
+
+.ct-head,
+#ct-error,
+#ct-spotlight {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* ---------- 页头 ---------- */
+
+.ct-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ct-line);
+}
+
+.ct-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ct-faint);
+}
+
+.ct-eyebrow-rule {
+  width: 28px;
+  height: 1px;
+  background: var(--ct-magenta);
+}
+
+.ct-head-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px 32px;
+  align-items: baseline;
+}
+
+.ct-title {
+  margin: 0;
+  font-size: clamp(26px, 2.4vw, 38px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+
+.ct-lead {
+  margin: 0;
+  max-width: 60em;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ct-muted);
+  text-wrap: pretty;
+}
+
+.ct-updated {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-family: var(--ct-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ct-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#ct-last-update {
+  color: var(--ct-text);
+}
+
+/* ---------- 同步状态条（#ct-error） ---------- */
+
+#ct-error {
+  padding: 10px 14px;
+  border: 1px solid var(--ct-line-mid);
+  border-left: 3px solid var(--ct-onsale);
+  background: var(--ct-panel);
+  color: var(--ct-text);
+  font-family: var(--ct-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+
+#ct-error[hidden] {
+  display: none;
+}
+
+#ct-error[role='status'] {
+  border-left-color: var(--ct-amber);
+}
+
+/* ---------- ct-side：筛选 / 图例 / 艺人索引 ---------- */
+
+.ct-side {
+  grid-column: 1;
+  min-width: 0;
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.ct-side-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.ct-side-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ct-line);
+}
+
+.ct-side-title {
+  margin: 0;
+  font-family: var(--ct-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--ct-muted);
+}
+
+.ct-side-summary {
+  margin: 0;
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ct-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ct-chips-toggle {
+  display: none;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--ct-line-mid);
+  background: transparent;
+  color: var(--ct-muted);
+  font-family: var(--ct-sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 筛选控件（ct-month / ct-region / ct-query / ct-past / 重置） */
+.ct-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--ct-line);
+  background: var(--ct-panel);
+}
+
+.ct-control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ct-faint);
+}
+
+.ct-control select,
+.ct-control input {
+  min-height: 38px;
+  max-width: 100%;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--ct-line-mid);
+  background: var(--ct-bg);
+  color: var(--ct-text);
+  font-family: var(--ct-sans);
+  font-size: 13px;
+}
+
+.ct-control input::placeholder {
+  color: var(--ct-faint);
+  opacity: 1;
+}
+
+.ct-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  font-size: 13px;
+  color: var(--ct-muted);
+  cursor: pointer;
+}
+
+.ct-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ct-onsale);
+}
+
+.ct-reset {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--ct-line-mid);
+  background: transparent;
+  color: var(--ct-muted);
+  font-family: var(--ct-sans);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ct-reset:hover {
+  color: var(--ct-text);
+  border-color: var(--ct-text);
+}
+
+/* 图例：与泳道节点共用 .ct-glyph 类，永不漂移（D5） */
+.ct-legend {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ct-line);
+  border-bottom: 1px solid var(--ct-line);
+}
+
+.ct-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ct-muted);
+  font-family: var(--ct-sans);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ct-legend-item[aria-pressed='true'] {
+  border-color: var(--ct-line);
+  color: var(--ct-text);
+}
+
+.ct-legend-count {
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  color: var(--ct-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 艺人索引 ---------- */
+
+.ct-index {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ct-index-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: baseline;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ct-line);
+  background: transparent;
+  color: var(--ct-muted);
+  font-family: var(--ct-sans);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ct-index-item:hover {
+  color: var(--ct-text);
+}
+
+.ct-index-item.is-active {
+  color: var(--ct-text);
+}
+
+.ct-index-item.is-active .ct-index-num {
+  color: var(--ct-onsale);
+}
+
+.ct-index-num {
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ct-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-index-name {
+  overflow-wrap: anywhere;
+}
+
+.ct-index-count {
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  color: var(--ct-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-chips {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ct-chips[hidden] {
+  display: none;
+}
+
+.ct-chip {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--ct-line);
+  background: transparent;
+  color: var(--ct-muted);
+  font-family: var(--ct-sans);
+  font-size: 13px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.ct-chip.is-active {
+  border-color: var(--ct-onsale);
+  color: var(--ct-onsale);
+}
+
+/* ---------- 主区（共享时间轴 + 泳道） ---------- */
+
+.ct-main {
+  grid-column: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-gap);
+}
+
+.ct-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ct-section-timeline {
+  flex: 1 1 auto;
+}
+
+.ct-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ct-line);
+}
+
+.ct-section-head h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.ct-count {
+  margin: 0;
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ct-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-axis-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ct-faint);
+}
+
+/* 状态标记：形状 + 颜色双编码；legend 与 SVG 节点共用状态类 */
+.ct-glyph {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border: 1px solid var(--ct-muted);
+  background: transparent;
+  vertical-align: -1px;
+}
+
+.ct-glyph-onsale { background: var(--ct-onsale); border-color: var(--ct-onsale); }
+.ct-glyph-announced { border: 1.5px solid var(--ct-white); background: transparent; }
+.ct-glyph-soldout {
+  border-color: var(--ct-amber);
+  background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--ct-amber) 3px 5px);
+}
+.ct-glyph-postponed { border: 1.5px dashed var(--ct-postpone); background: transparent; }
+.ct-glyph-ended { background: var(--ct-ended); border-color: var(--ct-ended); }
+.ct-glyph-default { border-style: dotted; background: transparent; }
+
+/* SVG 节点：同一套状态类，几何走 SVG 属性，不写 style= */
+.ct-glyph .ct-glyph-box { stroke-width: 1; }
+.ct-glyph-onsale .ct-glyph-box { fill: var(--ct-onsale); stroke: var(--ct-onsale); }
+.ct-glyph-announced .ct-glyph-box { fill: var(--ct-bg); stroke: var(--ct-white); stroke-width: 1.5; }
+.ct-glyph-soldout .ct-glyph-box { fill: var(--ct-bg); stroke: var(--ct-amber); stroke-width: 1; }
+.ct-glyph-soldout .ct-glyph-slash { stroke: var(--ct-amber); stroke-width: 2; }
+.ct-glyph-postponed .ct-glyph-box {
+  fill: var(--ct-bg);
+  stroke: var(--ct-postpone);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.ct-glyph-ended .ct-glyph-box { fill: var(--ct-ended); stroke: var(--ct-ended); }
+.ct-glyph-default .ct-glyph-box { fill: var(--ct-bg); stroke: var(--ct-muted); stroke-dasharray: 2 2; }
+
+.ct-glyph-hit {
+  fill: transparent;
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.ct-glyph-hit:focus-visible {
+  outline: 2px solid var(--ct-onsale);
+  outline-offset: 2px;
+}
+
+/* 下一场覆盖层：白环 + 旗标（D6，独立于五态） */
+.ct-glyph-ring {
+  fill: none;
+  stroke: var(--ct-text);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.ct-next-flag {
+  font-family: var(--ct-mono);
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--ct-onsale);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* 密集聚簇 */
+.ct-cluster-box {
+  fill: var(--ct-panel-solid);
+  stroke: var(--ct-onsale);
+  stroke-width: 1;
+}
+.ct-cluster-text {
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--ct-text);
+  text-anchor: middle;
+}
+
+/* 图例/状态联动：关闭的态压暗而不删除 */
+.ct-lanes.dim-onsale .ct-glyph-onsale,
+.ct-lanes.dim-announced .ct-glyph-announced,
+.ct-lanes.dim-soldout .ct-glyph-soldout,
+.ct-lanes.dim-postponed .ct-glyph-postponed,
+.ct-lanes.dim-ended .ct-glyph-ended {
+  opacity: 0.15;
+}
+
+/* ---------- 共享时间轴：标尺 + 全高网格 ---------- */
+
+.ct-timeline {
+  min-width: 0;
+}
+
+.ct-timeline-scroll {
+  overflow-x: auto;
+  /* 行数增多时泳道区自身纵向滚动；标尺在滚动容器内 sticky 贴顶（§1.3/§1.4）。
+     高度上界按视口预留页头/区头空间，保证标尺贴顶后仍在视口内。 */
+  overflow-y: auto;
+  max-height: calc(100vh - 400px);
+  /* D4：纵向滚动条出现/消失不得改变绘图区宽度，否则筛选后刻度 x 会漂移。 */
+  scrollbar-gutter: stable;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+
+.ct-timeline-canvas {
+  position: relative;
+  min-width: 0;
+}
+
+.ct-ruler-row {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--ct-bg);
+  display: grid;
+  grid-template-columns: var(--ct-label-w) minmax(0, 1fr);
+  height: var(--ct-ruler-h);
+}
+
+.ct-ruler-corner {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 10px;
+  background: var(--ct-bg);
+  border-right: 1px solid var(--ct-line-mid);
+  font-family: var(--ct-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ct-faint);
+}
+
+.ct-axis-direction {
+  color: var(--ct-muted);
+}
+
+.ct-ruler-plot {
+  position: relative;
+  min-width: 0;
+}
+
+.ct-ruler-plot svg,
+.ct-grid-overlay svg,
+.ct-lane-plot svg {
+  display: block;
+}
+
+.ct-ruler-plot svg {
+  width: 100%;
+  height: var(--ct-ruler-h);
+  pointer-events: none;
+}
+
+.ct-ruler-svg text {
+  font-family: var(--ct-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  fill: var(--ct-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-ruler-svg .ct-tick-line { stroke: var(--ct-line-mid); stroke-width: 1; }
+.ct-ruler-svg .ct-tick-week { stroke: var(--ct-line-soft); stroke-width: 1; }
+.ct-ruler-svg .ct-tick-year { stroke: var(--ct-muted); stroke-width: 1; }
+.ct-ruler-svg .ct-baseline { stroke: var(--ct-line-mid); stroke-width: 1; }
+.ct-ruler-svg .is-year-start { fill: var(--ct-muted); }
+.ct-ruler-svg .ct-label { fill: var(--ct-muted); }
+.ct-ruler-svg .ct-cap { stroke: var(--ct-line-mid); stroke-width: 1; }
+.ct-ruler-svg .ct-cap-label { fill: var(--ct-faint); }
+.ct-ruler-svg .ct-today-line { stroke: var(--ct-amber); stroke-width: 1; }
+.ct-ruler-svg .ct-today-label { fill: var(--ct-amber); }
+.ct-ruler-svg .ct-next-line { stroke: var(--ct-amber); stroke-width: 1; stroke-dasharray: 3 2; }
+.ct-ruler-svg .ct-next-label { fill: var(--ct-amber); font-weight: 600; }
+.ct-ruler-svg .ct-direction { fill: var(--ct-faint); }
+
+/* 全高网格：只画一次，贯穿所有泳道（§2.4 / §3.3） */
+.ct-lanes-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.ct-grid-overlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--ct-label-w);
+  right: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.ct-grid-overlay svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ct-grid-month { stroke: var(--ct-line-mid); stroke-width: 1; }
+.ct-grid-year { stroke: var(--ct-muted); stroke-width: 1; opacity: 0.5; }
+.ct-grid-week { stroke: var(--ct-line-soft); stroke-width: 1; }
+.ct-grid-cap { stroke: var(--ct-line-mid); stroke-width: 1; }
+.ct-grid-today { stroke: var(--ct-amber); stroke-width: 1; opacity: 0.7; }
+.ct-grid-next { stroke: var(--ct-amber); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.85; }
+
+/* ---------- 泳道行 ---------- */
+
+.ct-lanes {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ct-lanes[hidden],
+.ct-cards[hidden] {
+  display: none;
+}
+
+.ct-lane {
+  display: grid;
+  grid-template-columns: var(--ct-label-w) minmax(0, 1fr);
+  min-height: var(--ct-lane-h);
+  border-bottom: 1px solid var(--ct-line);
+  scroll-margin-top: 120px;
+  min-width: 0;
+}
+
+.ct-lane:last-child {
+  border-bottom: 0;
+}
+
+.ct-lane:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ct-lane-label {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-right: 1px solid var(--ct-line-mid);
+  background: var(--ct-bg);
+  color: inherit;
+  font-family: var(--ct-sans);
+  text-align: start;
+  cursor: pointer;
+}
+
+.ct-lane-label::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: transparent;
+}
+
+.ct-lane.is-selected .ct-lane-label::before {
+  background: var(--ct-onsale);
+}
+
+.ct-lane-num {
+  font-family: var(--ct-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ct-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-lane-name {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ct-lane-count {
+  font-family: var(--ct-mono);
+  font-size: 10px;
+  color: var(--ct-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-lane.is-selected .ct-lane-num,
+.ct-lane.is-selected .ct-lane-name {
+  color: var(--ct-onsale);
+}
+
+.ct-lanes.has-selection .ct-lane:not(.is-selected) {
+  opacity: 0.4;
+}
+
+.ct-lane-plot {
+  position: relative;
+  min-width: 0;
+}
+
+.ct-lane-plot svg {
+  width: 100%;
+  height: var(--ct-lane-h);
+}
+
+/* ---------- 悬停/聚焦信息卡（固定定位，零内联） ---------- */
+
+#ct-hovercard {
+  position: fixed;
+  left: var(--ct-gutter);
+  bottom: 24px;
+  z-index: 60;
+  max-width: 280px;
+  min-width: 220px;
+  padding: 12px 14px;
+  border: 1px solid var(--ct-line-mid);
+  border-radius: 4px;
+  background: var(--ct-panel-solid);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+#ct-hovercard[hidden] {
+  display: none;
+}
+
+.ct-hover-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ct-hover-fields {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ct-hover-fields dt {
+  font-family: var(--ct-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ct-faint);
+}
+
+.ct-hover-fields dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--ct-text);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-hover-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- 占位态 ---------- */
+
+.ct-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 20px 0;
+}
+
+.ct-empty-card {
+  max-width: 460px;
+  padding: 28px 32px;
+  border: 1px dashed var(--ct-line-mid);
+  background: var(--ct-panel);
+  text-align: center;
+}
+
+.ct-empty-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ct-empty-desc {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ct-muted);
+  overflow-wrap: anywhere;
+}
+
+.ct-empty-reset {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--ct-onsale);
+  background: transparent;
+  color: var(--ct-onsale);
+  font-family: var(--ct-sans);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ct-empty-list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--ct-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ct-muted);
+  text-align: start;
+}
+
+/* ---------- 聚光卡（#ct-spotlight / #ct-countdown） ---------- */
+
+.ct-spotlight {
+  position: relative;
+  padding: 16px 20px 18px;
+  border: 1px solid var(--ct-line-mid);
+  border-left: 3px solid var(--ct-onsale);
+  background: linear-gradient(100deg, rgba(255, 122, 69, 0.14), rgba(255, 122, 69, 0) 55%), var(--ct-panel);
+  min-width: 0;
+}
+
+.ct-spotlight[hidden] {
+  display: none;
+}
+
+.ct-spot-eyebrow {
+  margin: 0 0 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ct-muted);
+}
+
+.ct-spot-kind { color: var(--ct-onsale); }
+.ct-spot-sep { color: var(--ct-faint); }
+.ct-spot-artist { color: var(--ct-text); }
+
+.ct-spot-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 20px;
+}
+
+.ct-spot-date {
+  font-family: var(--ct-mono);
+  font-size: clamp(28px, 3.2vw, 42px);
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-spot-city {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+#ct-countdown {
+  margin-left: auto;
+  font-family: var(--ct-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--ct-onsale);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-spot-meta {
+  margin: 10px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ct-muted);
+}
+
+.ct-next-flag-breathe {
+  animation: ct-breathe 2s ease-in-out infinite;
+}
+
+@keyframes ct-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.75; }
+}
+
+/* ---------- 补充区块：未披露 / 变更流水（主时间轴之外） ---------- */
+
+.ct-sup {
+  grid-column: 3;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ct-undisclosed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ct-line);
+}
+
+.ct-undisclosed-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ct-line);
+  min-width: 0;
+  font-size: 13px;
+}
+
+.ct-un-artist { font-weight: 600; overflow-wrap: anywhere; }
+.ct-un-city { color: var(--ct-muted); }
+
+.ct-un-note {
+  margin-left: auto;
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  color: var(--ct-muted);
+}
+
+.ct-changelog {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ct-line);
+}
+
+.ct-history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ct-line);
+  min-width: 0;
+}
+
+.ct-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.ct-history-time {
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  color: var(--ct-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-history-type {
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  color: var(--ct-muted);
+}
+
+.ct-history-type-new { color: var(--ct-text); }
+.ct-history-type-failed { color: var(--ct-onsale); }
+
+.ct-history-key {
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  color: var(--ct-muted);
+  overflow-wrap: anywhere;
+}
+
+.ct-history-note,
+.ct-history-meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ct-muted);
+  overflow-wrap: anywhere;
+}
+
+.ct-history-sep { color: var(--ct-faint); }
+
+.ct-empty {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--ct-muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.ct-more-btn {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--ct-line-mid);
+  background: transparent;
+  color: var(--ct-muted);
+  font-family: var(--ct-sans);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ct-more-btn:hover {
+  color: var(--ct-text);
+  border-color: var(--ct-text);
+}
+
+.ct-more-btn[hidden] {
+  display: none;
+}
+
+/* ---------- 焦点环（不写裸 outline:none） ---------- */
+
+.ct-page :focus-visible {
+  outline: 2px solid var(--ct-onsale);
+  outline-offset: 2px;
+}
+
+/* ---------- 1920×1080 次基线 ---------- */
+
+@media (max-width: 1920px) {
+  html:has(.ct-page) {
+    --ct-gutter: 32px;
+  }
+
+  .ct-page {
+    --ct-side-w: 260px;
+    --ct-sup-w: 300px;
+    --ct-label-w: 156px;
+    --ct-ruler-h: 44px;
+    --ct-lane-h: 52px;
+  }
+}
+
+/* ---------- 1024–1599：补充区块下移为两列 ---------- */
+
+@media (max-width: 1599px) {
+  .ct-page {
+    --ct-side-w: 224px;
+    --ct-label-w: 140px;
+  }
+
+  .ct-stage {
+    grid-template-columns: var(--ct-side-w) minmax(0, 1fr);
+  }
+
+  .ct-main { grid-column: 2; }
+
+  .ct-sup {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 24px;
+  }
+}
+
+/* ---------- 640–1023：侧栏变顶部筛选条，泳道容器内横滚 ---------- */
+
+@media (max-width: 1023px) {
+  html:has(.ct-page) .page {
+    padding: 16px 20px 28px;
+  }
+
+  .ct-page {
+    --ct-label-w: 140px;
+    --ct-ruler-h: 44px;
+    --ct-lane-h: 48px;
+    --ct-gap: 14px;
+  }
+
+  .ct-stage {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .ct-timeline-canvas {
+    min-width: calc(var(--ct-label-w) + 720px);
+  }
+
+  .ct-head,
+  #ct-error,
+  .ct-side,
+  .ct-main,
+  .ct-sup,
+  #ct-spotlight {
+    grid-column: 1;
+  }
+
+  .ct-side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .ct-side-inner {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px 16px;
+  }
+
+  .ct-side-head {
+    flex: 1 1 100%;
+  }
+
+  .ct-filters {
+    flex: 1 1 320px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: end;
+  }
+
+  .ct-control { flex: 1 1 120px; }
+
+  .ct-legend {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    border: 0;
+    padding: 0;
+  }
+
+  .ct-index { display: none; }
+
+  .ct-chips-toggle { display: inline-block; }
+
+  .ct-chips {
+    display: flex;
+    flex: 1 1 100%;
+  }
+
+  .ct-sup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #ct-hovercard {
+    left: 20px;
+    bottom: 16px;
+  }
+}
+
+/* ---------- <640：手机单列 ---------- */
+
+@media (max-width: 639px) {
+  html:has(.ct-page) .page {
+    padding: 14px 14px 24px;
+  }
+
+  .ct-page {
+    --ct-label-w: 96px;
+    --ct-ruler-h: 40px;
+    --ct-lane-h: 48px;
+  }
+
+  .ct-head-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ct-title { font-size: 26px; }
+
+  .ct-filters { padding: 10px; gap: 8px; }
+  .ct-control { flex-basis: 100%; }
+
+  .ct-timeline-canvas {
+    min-width: calc(var(--ct-label-w) + 760px);
+  }
+
+  .ct-lane-label { padding: 6px 8px; }
+  .ct-lane-name { font-size: 12px; }
+
+  #ct-hovercard {
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+/* ---------- 偏好 / 强制颜色 / 打印 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-page *,
+  .ct-page *::before,
+  .ct-page *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .ct-glyph,
+  .ct-glyph-box,
+  .ct-cluster-box {
+    forced-color-adjust: none;
+  }
+
+  .ct-glyph-onsale,
+  .ct-glyph-onsale .ct-glyph-box {
+    background: Highlight;
+    fill: Highlight;
+    border-color: Highlight;
+    stroke: Highlight;
+  }
+
+  .ct-glyph-announced { border-color: CanvasText; }
+  .ct-glyph-announced .ct-glyph-box { stroke: CanvasText; }
+}
+
+@media print {
+  .ct-side,
+  .ct-filters,
+  .ct-spotlight,
+  .ct-grid-overlay,
+  .ct-ruler-row,
+  .ct-more-btn,
+  #ct-hovercard {
+    display: none;
+  }
+
+  .ct-stage { grid-template-columns: minmax(0, 1fr); }
+  .ct-sup { grid-column: 1; }
+}
+
+/* ==========================================================================
+ * t_c2a1f68b · frontend v1 — 落地 designer t_19be9f08 的 DESIGN.md 增量
+ * nonce: ctimpl-20261221T023938Z-run564-tc2a1f68b-23dd64c44173e1eb
+ * 来源：designer reference-build/design-overrides.css（方向A 共享栅格·深空泳道）
+ * 约束：仅作用于 html:has(.ct-page)；不改 DOM/id/class；零内联零外链；
+ *       颜色全 var(--ct-*)；字阶 12/14/16/20/28；间距 8pt（8/16/24/32）。
+ * ========================================================================== */
+
+html:has(.ct-page) {
+  --ct-fs-tag: 12px;
+  --ct-fs-body: 14px;
+  --ct-fs-sub: 16px;
+  --ct-fs-lead: 20px;
+  --ct-fs-title: 28px;
+  --ct-space-1: 8px;
+  --ct-space-2: 16px;
+  --ct-space-3: 24px;
+  --ct-space-4: 32px;
+  --ct-focus-w: 2px;
+  --ct-focus-off: 4px;
+
+  /* R1 量差：结束态灰点 #8b8b88 (5.92:1) → #a9a9a5 (8.58:1)，+2.66 */
+  --ct-ended: #a9a9a5;
+}
+
+/* R1：子页根自身声明（覆盖 .ct-page 原有同名 token，继承不生效） */
+html:has(.ct-page) .ct-page {
+  --ct-ended: #a9a9a5;
+}
+
+/* 反 slop：去掉页头 kicker（标题上方的 eyebrow）；语义由标题与导语承载 */
+html:has(.ct-page) .ct-eyebrow {
+  display: none;
+}
+
+/* 侧栏标题单行：消除孤字「引」 */
+html:has(.ct-page) .ct-side-title {
+  white-space: nowrap;
+  letter-spacing: 0;
+  font-size: var(--ct-fs-tag);
+}
+
+/* 功能文本 ≥12px：刻度/角标/计数不再用 10px 承载信息 */
+html:has(.ct-page) .ct-axis-direction,
+html:has(.ct-page) .ct-lane-count,
+html:has(.ct-page) .ct-ruler-corner {
+  font-size: var(--ct-fs-tag);
+}
+
+/* 标尺右端留白 + detect: cramped-padding（顶部 inset 8px，box-sizing 保持 48px 行高） */
+html:has(.ct-page) .ct-ruler-row {
+  box-sizing: border-box;
+  padding-top: var(--ct-space-1);
+  padding-right: var(--ct-space-2);
+}
+
+/* detect: undersized-ui-text — 泳道序号 10px → 12px（功能文本 11px 下限） */
+html:has(.ct-page) .ct-lane-num {
+  font-size: var(--ct-fs-tag);
+}
+
+/* 8pt 节奏：页头、图例、泳道标签 */
+html:has(.ct-page) .ct-head {
+  gap: var(--ct-space-1);
+  padding-bottom: var(--ct-space-2);
+}
+
+html:has(.ct-page) .ct-title {
+  font-size: var(--ct-fs-title);
+}
+
+html:has(.ct-page) .ct-lead {
+  font-size: var(--ct-fs-body);
+}
+
+html:has(.ct-page) .ct-legend-item {
+  gap: var(--ct-space-1);
+  padding: var(--ct-space-1);
+}
+
+html:has(.ct-page) .ct-lane-label {
+  gap: var(--ct-space-1);
+  padding: var(--ct-space-1) var(--ct-space-2);
+}
+
+html:has(.ct-page) .ct-lane-name {
+  font-size: var(--ct-fs-body);
+}
+
+/* R1 量差：桌面侧栏底部与主区底部差 208px → 侧栏自身滚动封顶 */
+@media (min-width: 961px) {
+  html:has(.ct-page) .ct-side {
+    max-height: calc(100vh - var(--ct-space-4) * 6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* 焦点环：2px 橙 + 4px offset，任何状态不得抹除 */
+html:has(.ct-page) :focus-visible {
+  outline: var(--ct-focus-w) solid var(--ct-onsale);
+  outline-offset: var(--ct-focus-off);
+}
+
+/* 空态 / 错误态：同容器、双信道（文案 + 形状），不塌缩 */
+html:has(.ct-page) .ct-empty-card {
+  padding: var(--ct-space-3) var(--ct-space-4);
+}
+
+html:has(.ct-page) .ct-empty-title {
+  font-size: var(--ct-fs-sub);
+}
+
+html:has(.ct-page) #ct-error:not([hidden]) {
+  padding: var(--ct-space-2);
+  border: var(--ct-focus-w) dashed var(--ct-magenta);
+  color: var(--ct-text);
+  font-size: var(--ct-fs-body);
+}
+
+/* 390 首屏：压缩装订线与行高，保证 scrollY=0 至少一条完整泳道可见 */
+@media (max-width: 480px) {
+  html:has(.ct-page) {
+    --ct-lane-h: 48px;
+    --ct-gap: 16px;
+    --ct-label-w: 96px;
+  }
+
+  html:has(.ct-page) .page {
+    padding: var(--ct-space-2) var(--ct-space-2) var(--ct-space-3);
+  }
+
+  /* R1 量差：390 导语 14px→12px，消除「数据同源只读。」短尾孤行 */
+  html:has(.ct-page) .ct-lead {
+    font-size: var(--ct-fs-tag);
+    text-wrap: balance;
+  }
+
+  html:has(.ct-page) .ct-title {
+    font-size: var(--ct-fs-lead);
+  }
+
+  /* 首屏优先级：把长说明移到泳道之后（不隐藏信息），筛选条改双列网格降高 */
+  html:has(.ct-page) .ct-section-timeline {
+    display: flex;
+    flex-direction: column;
+  }
+
+  html:has(.ct-page) .ct-section-timeline .ct-section-head {
+    order: 0;
+  }
+
+  html:has(.ct-page) #ct-timeline {
+    order: 1;
+  }
+
+  html:has(.ct-page) .ct-axis-hint {
+    order: 2;
+  }
+
+  html:has(.ct-page) #ct-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--ct-space-1);
+    padding: var(--ct-space-1);
+  }
+
+  html:has(.ct-page) #ct-filters .ct-control:nth-of-type(3) {
+    grid-column: 1 / -1;
+  }
+}
