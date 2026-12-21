@@ -1,15 +1,24 @@
 ---
 import '../styles/base-v2.css';
 import '../styles/effects.css';
+import { loadFooterConfig } from '../data/footer-loader.mjs';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 
 interface Props {
   title: string;
   description?: string;
+  pageId?: string;
 }
 
-const { title, description } = Astro.props;
+const { title, description, pageId } = Astro.props;
+// 缺省按当前路由归一（尾斜杠）；未显式传 pageId 的既有路由仍归首页条目（视觉不变）。
+// 显式传入的 pageId 不再被静默改写：缺页交给 SiteFooter 显式渲染「未配置」（AC-22）。
+// 配置损坏时 pages 为空对象，build 不崩，SiteFooter 走 B-07 异常页（AC-11）。
+const footerConfig = loadFooterConfig().config;
+let resolvedPageId = pageId ?? Astro.url.pathname;
+if (!resolvedPageId.endsWith('/')) resolvedPageId += '/';
+if (pageId === undefined && !(resolvedPageId in (footerConfig.pages ?? {}))) resolvedPageId = '/';
 ---
 
 <!doctype html>
@@ -28,7 +37,7 @@ const { title, description } = Astro.props;
       <main id="main">
         <slot />
       </main>
-      <SiteFooter />
+      <SiteFooter pageId={resolvedPageId} />
     </div>
   </body>
 </html>

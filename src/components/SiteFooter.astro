@@ -1,7 +1,129 @@
 ---
-// 全站页脚：纯文本，不放外部资源或脚本。
+// 全站唯一页脚组件：三项信息（最后更新 / 下次预计更新 / 负责人）
+// 全部来自统一配置 src/data/footer-config.json；顺序、叫法与 footer-spec.md 逐字一致。
+// 零内联、零外链：样式只在同源 footer.css。
+// P2 页脚时效字段修复（t_073467d3 / run576 / nonce t_073467d3-run576-20261221T064633Z-a1f5c2）：
+// 按 designer t_ecec0030 的 DESIGN-INCREMENT.md §1 增补 overdue / partial / unknown /
+// config-error 四态；failure 为既有态。语义靠中文标签，颜色只强化；非交互元数据无 tabindex/JS。
+import { loadFooterConfig, resolveFooterPage } from '../data/footer-loader.mjs';
+import { formatShanghai, toDatetimeAttr, nextExpectedLabel, isUnscheduled, shanghaiParts } from '../data/footer-format.mjs';
+import '../styles/footer.css';
+
+interface Props {
+  pageId?: string;
+}
+
+const { pageId = '/' } = Astro.props;
+// AC-11/B-07：损坏配置显式降级；AC-22：缺页显式「未配置」，不再静默回落首页。
+const loaded = loadFooterConfig();
+const config = loaded.config;
+const { page, configError: degraded, configMissing } = resolveFooterPage(config, pageId, loaded.configError);
+const timeLabel = typeof config.time_label === 'string' && config.time_label ? config.time_label : '上海';
+
+const status = typeof page.status === 'string' ? page.status : 'success';
+const failed = status === 'failure';
+const partial = status === 'partial';
+const configError = degraded || status === 'config_error' || status === 'config-error';
+const scheduled = !isUnscheduled(page.next_expected_at);
+const hasLast = shanghaiParts(page.last_success_at) !== null;
+const unknown = status === 'unknown' || status === 'empty' || (!hasLast && !failed && !partial && !configError);
+// PG-4 / B-02：成功态下 next_expected_at 已过 → 待更新；显式 status=overdue 亦同。
+const expired = scheduled && new Date(page.next_expected_at).getTime() < Date.now();
+const overdue = (status === 'overdue' || (status === 'success' && expired))
+  && !failed && !partial && !configError && !unknown;
+
+const noneValue = unknown || configError || !hasLast;
+// AC-22：缺页时值直接写「未配置」，不把首页数据当成本页数据渲染。
+const lastLabel = configMissing ? '未配置' : (noneValue ? '暂无更新记录' : formatShanghai(page.last_success_at, timeLabel));
+const lastDt = noneValue ? '' : toDatetimeAttr(page.last_success_at);
+const nextLabel = nextExpectedLabel(page.next_expected_at);
+const nextDt = scheduled ? toDatetimeAttr(page.next_expected_at) : '';
+const owner = page.owner;
+const missing = Number.isInteger(page.missing_count) && page.missing_count >= 0 ? page.missing_count : 0;
 ---
 
-<footer class="site-footer">
-  <p class="site-footer-text">内网自用 · 无外部资源 · 静态直出</p>
+<footer
+  class:list={['site-footer', {
+    'site-footer--failed': failed,
+    'site-footer--overdue': overdue,
+    'site-footer--partial': partial,
+    'site-footer--unknown': unknown || configMissing,
+    'site-footer--config-error': configError,
+  }]}
+  aria-label="页面更新信息"
+  data-footer-page={pageId}
+>
+  <p class="site-footer-line">
+    <span class="f-item">
+      <span class="f-label f-label--primary">最后更新：</span>
+      {noneValue ? (
+        <span class="f-value f-value--none">{lastLabel}</span>
+      ) : (
+        <time class="f-value" datetime={lastDt}>{lastLabel}</time>
+      )}
+    </span>
+
+    {failed && (
+      <>
+        <span class="f-sep" aria-hidden="true">·</span>
+        <span class="f-item f-fail" role="status">
+          <span class="f-label f-label--fail">更新失败：</span>
+          <span class="f-value">{page.reason || '原因未提供'}</span>
+        </span>
+      </>
+    )}
+
+    <span class="f-sep" aria-hidden="true">·</span>
+    <span class="f-item">
+      <span class="f-label">下次预计更新：</span>
+      {scheduled ? (
+        <time class="f-value" datetime={nextDt}>{nextLabel}</time>
+      ) : (
+        <span class="f-value">{nextLabel}</span>
+      )}
+    </span>
+
+    {overdue && (
+      <>
+        <span class="f-sep" aria-hidden="true">·</span>
+        <span class="f-item f-hint" role="status">
+          <span class="f-label">待更新：</span>
+          <span class="f-value">已超过预计更新时间</span>
+        </span>
+      </>
+    )}
+
+    {partial && (
+      <>
+        <span class="f-sep" aria-hidden="true">·</span>
+        <span class="f-item f-partial" role="status">
+          <span class="f-label">部分更新：</span>
+          <span class="f-value">缺 {missing} 项</span>
+        </span>
+      </>
+    )}
+
+    {configError && (
+      <>
+        <span class="f-sep" aria-hidden="true">·</span>
+        <span class="f-item f-config-error" role="status">
+          <span class="f-label">配置异常：</span>
+          <span class="f-value">无法解析配置</span>
+        </span>
+      </>
+    )}
+
+    {configMissing && !configError && (
+      <>
+        <span class="f-sep" aria-hidden="true">·</span>
+        <span class="f-item f-hint" role="status">
+          <span class="f-label">未配置：</span>
+          <span class="f-value">该页面未登记更新信息</span>
+        </span>
+      </>
+    )}
+
+    <span class="f-sep" aria-hidden="true">·</span>
+    <span class="f-item"><span class="f-label">负责人：</span><span class="f-value">{owner}</span></span>
+  </p>
 </footer>
