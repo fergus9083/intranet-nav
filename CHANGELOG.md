@@ -30,6 +30,18 @@ Version numbers are confirmed at release time (S9).
 ### Process / 流程
 - PR #11 经站长裁定登记 admin squash merge 绕过 required review=1 为单次特批例外（授权：看板 `t_3f2c12f4` comment 649；详见 [`docs/DECISIONS.md`](docs/DECISIONS.md)）；分支保护规则未修改。
 
+## [0.7.6] - 2026-12-21
+
+### Added / 新增
+- concert-tracker SVG 泳道源码回归 `main`（PR #10）：`src/pages/concert-tracker.astro` 从 vis-timeline 页面切回已上线验证的 SVG 泳道版本；新增 `src/styles/concert-tracker/concert-tracker.css`、`src/scripts/concert-tracker/main.mjs`、`src/scripts/concert-tracker/model.mjs`，消除线上 served 与仓库源码/tag 漂移。
+
+### Documentation / 文档
+- 新增 [`docs/RELEASE-v0.7.6.md`](docs/RELEASE-v0.7.6.md) 历史发布记录。
+
+### Verification / 验证
+- PR #10 squash merged（2026-12-21T04:19:18Z）；合并后 `main` CI `test` SUCCESS（run 50727229033，2026-12-21T04:20:00Z 完成）。
+- tag / Release `v0.7.6` 指向合并 commit `ec2fd7497ffa42fc5226130bb91b67e960630b93`。
+
 ## [0.5.1] - 2026-12-18
 
 ### Fixed / 修复（线上 v0.5.0 严重视觉缺陷返修）
