@@ -1,0 +1,132 @@
+/* 全站统一页脚样式（scoped 类名，零内联零外链）。
+ * 设计令牌见 footer-spec.md §3；失败态必须撤销橙色主标签，红色只属于失败信息。 */
+
+/* footer-spec.md §1 硬约束：页脚盒下边界 = 文档底部（footerBottom == innerHeight == docH，gap=0）。
+   短页面把含统一页脚的 .page 作为纵向 flex 容器、main 伸展占位，把页脚推到底；禁用 position:fixed。
+   规则只落在页脚自有样式表（仅 BaseLayout → footer.css 引入、并经 stamp-footers 注入 footer-unified.css），
+   不动共享层 base-v2.css / BaseLayout.astro，避开并行卡写集冲突。
+   padding-bottom:0 抵消共享 .page 的底部留白（桌面 72px / ≤480 56px），否则 flex 容器虽满 100vh，
+   页脚仍被该内边距抬起，gap≠0；页脚自身 padding(18px 0 28px) 仍保留视觉呼吸。 */
+html:has(.site-footer) .page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-bottom: 0;
+}
+
+html:has(.site-footer) .page > main {
+  flex: 1 0 auto;
+}
+
+.site-footer {
+  --footer-bg: #0B0C0F;
+  --footer-text: #F2F0EA;
+  --footer-muted: #A8A6A0;
+  --footer-dim: #9A9890;
+  --footer-line: #2A2B2E;
+  --footer-accent: #FF7A45;
+  --footer-danger: #FF6B57;
+
+  margin-top: 64px;
+  padding: 18px 0 28px;
+  border-top: 1px solid var(--footer-line);
+  background: var(--footer-bg);
+  color: var(--footer-text);
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.site-footer-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin: 0;
+}
+
+.f-item {
+  display: inline-flex;
+  gap: 0.25em;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.f-label {
+  color: var(--footer-muted);
+}
+
+.f-label--primary {
+  color: var(--footer-accent);
+}
+
+.f-value {
+  color: var(--footer-text);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.f-sep {
+  margin: 0 0.8em;
+  color: var(--footer-dim);
+  user-select: none;
+}
+
+.f-label--fail,
+.f-fail .f-value {
+  color: var(--footer-danger);
+}
+
+/* 关键修复：失败态撤销橙色主标签，避免成功时间看起来和错误关联。 */
+.site-footer--failed .f-label--primary {
+  color: var(--footer-muted);
+}
+
+@media (max-width: 600px) {
+  .site-footer {
+    padding: 16px 0 24px;
+    font-size: 12px;
+  }
+
+  .site-footer-line {
+    display: grid;
+    gap: 6px;
+  }
+
+  .f-item {
+    display: block;
+    white-space: normal;
+  }
+
+  .f-sep {
+    display: none;
+  }
+}
+
+@media (max-width: 320px) {
+  .f-value {
+    font-size: 12px;
+  }
+}
+
+/* ---- P2 footer-meta state increment (t_073467d3 / run576 / nonce t_073467d3-run576-20261221T064633Z-a1f5c2) ----
+   Source: designer t_ecec0030 DESIGN-INCREMENT.md §1 / design-increment.css.
+   Refinement only: reuses existing --footer-* tokens, zero new hex, zero inline/external. */
+.site-footer {
+  --footer-space-1: 8px;
+}
+
+/* Semantic status fields: label + value share the semantic color (mirrors .f-fail). */
+.f-hint, .f-hint .f-value { color: var(--footer-muted); }
+.f-partial, .f-partial .f-value { color: var(--footer-accent); }
+.f-config-error, .f-config-error .f-value { color: var(--footer-danger); }
+.f-value--none { color: var(--footer-muted); }
+
+/* Non-success states revoke the success-anchor orange on the primary label. */
+.site-footer--unknown .f-label--primary,
+.site-footer--overdue .f-label--primary,
+.site-footer--partial .f-label--primary,
+.site-footer--config-error .f-label--primary {
+  color: var(--footer-muted);
+}
+/* Metadata is non-interactive: no :hover/:focus styling, no tabindex, no JS. */

@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0",
+  "timezone": "Asia/Shanghai",
+  "time_label": "上海",
+  "seed_note": "last_success_at 为初始种子值，仅由 writeFooterSuccess 成功回调写入；owner 为值守 BOT 占位（非空非未知），由 ops 注册例行任务时在同一文件改为真实负责人。",
+  "events": [],
+  "pages": {
+    "/": {
+      "owner": "GitHub 管家",
+      "last_success_at": "2026-12-20T23:33:54+08:00",
+      "next_expected_at": "2026-12-21T09:00:00+08:00",
+      "status": "success",
+      "reason": "",
+      "source_task_id": "cron-footer-index"
+    },
+    "/password-generator/": {
+      "owner": "GitHub 管家",
+      "last_success_at": "2026-12-20T23:33:54+08:00",
+      "next_expected_at": "2026-12-21T09:00:00+08:00",
+      "status": "success",
+      "reason": "",
+      "source_task_id": "cron-footer-password-generator"
+    },
+    "/birthday/": {
+      "owner": "GitHub 管家",
+      "last_success_at": "2026-12-20T23:33:54+08:00",
+      "next_expected_at": "2026-12-21T09:00:00+08:00",
+      "status": "success",
+      "reason": "",
+      "source_task_id": "cron-footer-birthday"
+    },
+    "/concert-tracker/": {
+      "owner": "GitHub 管家",
+      "last_success_at": "2026-12-20T23:33:54+08:00",
+      "next_expected_at": "2026-12-21T09:00:00+08:00",
+      "status": "success",
+      "reason": "",
+      "source_task_id": "cron-footer-concert-tracker"
+    },
+    "/go-quota/": {
+      "owner": "GitHub 管家",
+      "last_success_at": "2026-12-20T23:33:54+08:00",
+      "next_expected_at": "2026-12-21T09:00:00+08:00",
+      "status": "success",
+      "reason": "",
+      "source_task_id": "cron-footer-go-quota"
+    },
+    "/ai-radar/": {
+      "owner": "GitHub 管家",
+      "last_success_at": "2026-12-20T23:33:54+08:00",
+      "next_expected_at": "2026-12-21T09:00:00+08:00",
+      "status": "success",
+      "reason": "",
+      "source_task_id": "cron-footer-ai-radar"
+    },
+    "/bot-context/": {
+      "owner": "GitHub 管家",
+      "last_success_at": "2026-12-20T23:33:54+08:00",
+      "next_expected_at": "2026-12-21T09:00:00+08:00",
+      "status": "success",
+      "reason": "",
+      "source_task_id": "cron-footer-bot-context"
+    },
+    "/all-artists/": {
+      "owner": "GitHub 管家",
+      "last_success_at": "2026-12-20T23:33:54+08:00",
+      "next_expected_at": "2026-12-21T09:00:00+08:00",
+      "status": "success",
+      "reason": "",
+      "source_task_id": "cron-footer-all-artists"
+    },
+    "/ai-insights/": {
+      "owner": "GitHub 管家",
+      "last_success_at": "2026-12-20T23:33:54+08:00",
+      "next_expected_at": "2026-12-21T09:00:00+08:00",
+      "status": "success",
+      "reason": "",
+      "source_task_id": "cron-footer-ai-insights"
+    },
+    "/ai-insights/report/": {
+      "owner": "GitHub 管家",
+      "last_success_at": "2026-12-20T23:33:54+08:00",
+      "next_expected_at": "2026-12-21T09:00:00+08:00",
+      "status": "success",
+      "reason": "",
+      "source_task_id": "cron-footer-ai-insights-report"
+    },
+    "/github-stats/": {
+      "owner": "GitHub 管家",
+      "last_success_at": "2026-12-20T23:33:54+08:00",
+      "next_expected_at": "2026-12-21T09:00:00+08:00",
+      "status": "success",
+      "reason": "",
+      "source_task_id": "cron-footer-github-stats"
+    }
+  }
+}
