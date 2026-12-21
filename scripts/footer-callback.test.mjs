@@ -49,11 +49,12 @@ test('失败后再成功才刷新时间；失败永不刷新', () => {
 
 test('拒绝未知字段（防真值/密钥混入）、任务错配、非法时间、空原因', () => {
   reset();
+  const before = read().pages['/'].last_success_at;
   assert.throws(() => writeFooterSuccess({ page_id: '/', at: '2026-12-21T09:05:00+08:00', source_task_id: 'cron-footer-index', token: 'x' }), /未知字段/);
   assert.throws(() => writeFooterSuccess({ page_id: '/', at: '2026-12-21T09:05:00Z', source_task_id: 'cron-footer-index' }), /\+08:00/);
   assert.throws(() => writeFooterSuccess({ page_id: '/', at: '2026-12-21T09:05:00+08:00', source_task_id: 'wrong-task' }), /映射不一致/);
   assert.throws(() => reportFooterFailure({ page_id: '/', reason: '', source_task_id: 'cron-footer-index' }), /必填/);
-  assert.equal(read().pages['/'].last_success_at, '2026-12-20T12:13:00+08:00');
+  assert.equal(read().pages['/'].last_success_at, before);
 });
 
 test('Hermes 映射六字段与统一配置一致（owner/周期/结果/下次）', () => {
