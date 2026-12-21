@@ -15,6 +15,21 @@ Version numbers are confirmed at release time (S9).
 ### Notes / 说明
 - 数据文件 `src/ai-radar/data/{report,metrics}.json` 不入库；构建前由上游私有层导出后放入，缺失时页面显示「本期暂无数据」，构建照常通过。刷新方式见 `src/ai-radar/README.md`。
 
+## [0.7.7] - 2026-12-21
+
+### Added / 新增
+- P2 页脚时效字段机制源码合回 `main`（PR #11）：`src/components/SiteFooter.astro`、`src/layouts/BaseLayout.astro`、`src/data/footer-config.json`、`src/data/footer-loader.mjs`、`src/data/footer-format.mjs`、`src/styles/footer.css`、`scripts/footer-callback.mjs`、`scripts/stamp-footers.mjs` 及相关测试；另归档脱敏记录 `docs/archive/footer-p2-timeliness-fix-20261221.md`。
+
+### Documentation / 文档
+- 新增 [`docs/RELEASE-v0.7.7.md`](docs/RELEASE-v0.7.7.md) 与 [`docs/DECISIONS.md`](docs/DECISIONS.md)（PR #11 分支保护特批例外留痕）。
+
+### Verification / 验证
+- PR head `b2e2409c…` CI `test` SUCCESS（run 50790318315）；合并后 `main` CI `test` SUCCESS（run 50820584358）。
+- tag / Release `v0.7.7` 指向合并 commit `dba9c269eb0e5d15f9b2705b377aa59c44b37926`。
+
+### Process / 流程
+- PR #11 经站长裁定登记 admin squash merge 绕过 required review=1 为单次特批例外（授权：看板 `t_3f2c12f4` comment 649；详见 [`docs/DECISIONS.md`](docs/DECISIONS.md)）；分支保护规则未修改。
+
 ## [0.5.1] - 2026-12-18
 
 ### Fixed / 修复（线上 v0.5.0 严重视觉缺陷返修）

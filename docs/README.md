@@ -19,4 +19,6 @@ Diátaxis 分类：
 | [`../design-session/delivery.md`](../design-session/delivery.md) | reference（验收） | 贡献者 | 成品截图与 brief §3 的逐条对照、子页 A 微差与偏差记录 |
 | [`../deploy/DEPLOY.md`](../deploy/DEPLOY.md) | how-to | 运维 | 部署、备份、回滚、恢复（脚本级细节） |
 | [`../deploy/nginx/csp-report-only.md`](../deploy/nginx/csp-report-only.md) | how-to | 运维 | CSP 预演、nginx 切换与配置回滚 |
+| [`RELEASE-v0.7.7.md`](RELEASE-v0.7.7.md) | reference（发布） | 访客、贡献者 | v0.7.7 发布变更、CI 证据与 tag/Release 对齐记录 |
+| [`DECISIONS.md`](DECISIONS.md) | explanation（治理留痕） | 贡献者、运维 | 分支保护特批例外与治理决定记录 |
 | [`known-issues.md`](known-issues.md) / [`../SECURITY.md`](../SECURITY.md) | reference | 贡献者、运维 | 已知问题与保留例外；安全漏洞的私密上报渠道 |
