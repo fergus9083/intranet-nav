@@ -437,6 +437,44 @@ a {
   border-color: var(--accent-dim);
 }
 
+.pg-key-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.pg-key-row .pg-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pg-key-toggle {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease,
+    background-color 150ms ease;
+}
+
+.pg-key-toggle:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.pg-key-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--panel-hover);
+  color: var(--accent);
+}
+
 .pg-grid {
   display: grid;
   grid-template-columns: 140px minmax(0, 1fr);
@@ -619,7 +657,8 @@ a {
 
 .pg-input:focus-visible,
 .pg-chip:focus-visible,
-.pg-copy:focus-visible {
+.pg-copy:focus-visible,
+.pg-key-toggle:focus-visible {
   border-color: var(--accent);
 }
 
@@ -646,6 +685,11 @@ a {
     color: var(--muted);
   }
 
+  .pg-key-toggle:hover {
+    border-color: var(--line);
+    color: var(--muted);
+  }
+
   .pg-copy:hover {
     background: var(--accent);
     color: var(--bg);
@@ -654,7 +698,8 @@ a {
 
 @media (prefers-reduced-motion: reduce) {
   .pg-chip,
-  .pg-copy {
+  .pg-copy,
+  .pg-key-toggle {
     transition: none;
   }
 }

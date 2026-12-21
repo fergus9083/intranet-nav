@@ -19,6 +19,7 @@
   var copyBtn = document.getElementById('copyBtn');
   var versionGroup = document.getElementById('versionGroup');
   var presets = document.getElementById('presets');
+  var toggleKeyBtn = document.getElementById('toggleKey');
 
   // 当前版本：默认新版。当前完整（未遮挡）密码：空表示无有效结果。
   var currentVersion = 'new';
@@ -221,6 +222,16 @@
   });
 
   copyBtn.addEventListener('click', copyFull);
+
+  if (toggleKeyBtn) {
+    toggleKeyBtn.addEventListener('click', function () {
+      var show = keyInput.type === 'password';
+      keyInput.type = show ? 'text' : 'password';
+      toggleKeyBtn.setAttribute('aria-pressed', String(show));
+      toggleKeyBtn.setAttribute('aria-label', show ? '隐藏区分代号' : '显示区分代号');
+      toggleKeyBtn.textContent = show ? '隐藏' : '显示';
+    });
+  }
 
   versionGroup.addEventListener('click', function (e) {
     var btn = e.target.closest ? e.target.closest('button[data-version]') : null;
