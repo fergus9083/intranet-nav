@@ -8,7 +8,7 @@
 - `/password-generator/`：在浏览器本地算密码，4–32 位，不联网、不写存储、不读 cookie。
 - `/concert-tracker/`：读本地 JSON 演出数据，画时间轴和倒计时，不外联。
 
-部署脚本在 `deploy/scripts/`，带自动备份和失败回滚；nginx 配置示例在 `deploy/nginx/intranet-nav.conf`。站点路径、严格 CSP 和构建门禁的细节见 [docs/operations.md](docs/operations.md) 和 [deploy/DEPLOY.md](deploy/DEPLOY.md)。
+部署脚本在 `deploy/scripts/`，带自动备份和失败回滚；nginx 配置示例在 `deploy/nginx/intranet-nav.conf`。部署时用 `<site-root>` 表示新侧站点根，HTTPS 走 `8443`；路径变量、严格 CSP 和构建门禁的细节见 [docs/operations.md](docs/operations.md) 和 [deploy/DEPLOY.md](deploy/DEPLOY.md)。
 
 本地跑起来：
 
