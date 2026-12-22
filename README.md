@@ -2,6 +2,12 @@
 
 # Intranet Nav / 内网导航
 
+**解决什么**：给自托管工具一个统一静态入口页（Astro 静态 MPA + nginx，生产无 Node 进程），内含输入不离浏览器的密码生成器、只读本地 JSON 的演唱会行程页，以及带备份与失败自动回滚的部署脚本；严格 CSP、零内联零外链，由构建门禁强制。
+**谁会用**：自建并维护多个自托管 Web 工具、需要统一外壳与可回滚发布流程的个人或小型团队。
+**一条命令跑起来**：`git clone https://github.com/fergus9083/intranet-nav.git && cd intranet-nav && npm ci && npm run build && npm run check:dist && npm test`（Node ≥ 22.23.4、npm）。
+**验证方式**：`npm run check:dist` + `npm test` 本地验证；线上证据见 [CI workflow](https://github.com/fergus9083/intranet-nav/blob/main/.github/workflows/ci.yml)、[最近一次成功 run 50944300261](https://github.com/fergus9083/intranet-nav/actions/runs/50944300261) 与 [v0.7.7 Release](https://github.com/fergus9083/intranet-nav/releases/tag/v0.7.7)；README 已记录的实测为 3 页 13 文件、核心 158.7 KB gzip、入口 HTML 1,243 B gzip、`npm test` 61/61（2026-12-18，本轮未重跑）。
+**License**：MIT，见 [`LICENSE`](https://github.com/fergus9083/intranet-nav/blob/main/LICENSE)。
+
 One home page for your self-hosted tools. Generate passwords without your input leaving the browser, follow your concert schedule from local files, and undo a bad deploy with one command.
 给自托管工具一个统一入口页。密码生成时输入不离浏览器，演唱会行程只读本地文件，发错了用一条命令回滚。
 
