@@ -1,9 +1,0 @@
----
-/* KL5 — static badge shell; dynamic badges are built by main.ts with the same
- * class contract. Icon glyph + text = never colour-only. */
-interface Props { label?: string; tone?: string; icon?: string }
-const { label = '常态', tone = 'faint', icon = '·' } = Astro.props;
----
-<span class={`kl-badge kl-tone-${tone}`}>
-  <span class="kl-badge-ico" aria-hidden="true">{icon}</span><span>{label}</span>
-</span>
