@@ -78,3 +78,9 @@
 | `scripts/stamp-footers.mjs` | `ce875b2ca676500be696cc6cde53d6485a947ea7cd96859f4e2d6b709cf4b771` |
 
 > footer-config.json 为 run592 回填后的线上值快照（公开展示字段：时间/负责人/状态）；不含业务数据/密钥。report.json/metrics.json 未入库。
+
+## 9. 发布后对齐补记（2026-12-21，地基官）
+
+- 上文 §1/§4 为合并前事实快照。PR #11 已于 2026-12-21T14:19:03Z 经 admin squash merge 合并为 `dba9c269eb0e5d15f9b2705b377aa59c44b37926`（父 `ec2fd7497ffa42fc5226130bb91b67e960630b93`）；合并后 `main` 与 tag/Release `v0.7.7` 已对齐到该 commit。
+- CI：PR head `b2e2409c158a49fb6c4c0d3e60c3b8a022a552e8` run 50790318315 `test` SUCCESS；合并后 `main` push run 50820584358 `test` SUCCESS。
+- 本次 admin squash merge 绕过 required review=1 已经站长裁定登记为单次特批例外；详见 [`../DECISIONS.md`](../DECISIONS.md)，发布记录见 [`../RELEASE-v0.7.7.md`](../RELEASE-v0.7.7.md)。
